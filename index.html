@@ -665,7 +665,7 @@ const IS_DESKTOP = !!(window.eldoria && window.eldoria.desktop);
 const ACTIONS = [
   ['up','Движение вверх','KeyW'],['down','Движение вниз','KeyS'],['left','Движение влево','KeyA'],['right','Движение вправо','KeyD'],
   ['attack','Атака','Mouse0'],['skill1','Навык 1','Digit1'],['skill2','Навык 2','Digit2'],['skill3','Навык 3','Digit3'],['skill4','Навык 4','Digit4'],
-  ['ultimate','Ультимейт','KeyX'],['dodge','Перекат','Space'],['parry','Парирование','Mouse2'],['heavyAttack','Заряженная атака (удерживать)','ShiftLeft'],['mastery','Древо мастерства','KeyJ'],['interact','Взаимодействие / подобрать','KeyE'],
+  ['ultimate','Ультимейт','KeyX'],['raceAbility','Расовая способность','KeyG'],['dodge','Перекат','Space'],['parry','Парирование','Mouse2'],['heavyAttack','Заряженная атака (удерживать)','ShiftLeft'],['mastery','Древо мастерства','KeyJ'],['interact','Взаимодействие / подобрать','KeyE'],
   ['potionHp','Зелье лечения','KeyR'],['potionMp','Зелье маны','KeyF'],['essenceActive','Активная эссенция','KeyV'],['inventory','Инвентарь','KeyI'],['quests','Журнал заданий','KeyQ'],
   ['skills','Древо навыков','KeyK'],['stats','Персонаж','KeyC'],['map','Карта мира','KeyM'],['codex','Бестиарий и достижения','KeyB'],['records','Рейтинги и рекорды','KeyL'],['save','Быстрое сохранение','F5'],['fullscreen','Полноэкранный режим','F11']
 ];
@@ -4089,7 +4089,7 @@ function newPlayer(name,cls,race){
 function resetTransient(p){
   Object.assign(p,{x:0,y:0,face:1,aim:0,walk:0,moving:false,attackCd:0,atkAnim:0,skillCds:{},buffs:{},dodgeT:0,dodgeCd:0,dvx:0,dvy:0,
     iframes:0,alive:true,respawnAt:0,lastHurt:-99,potionCd:0,hurtFlash:0,trapCd:0,fullWarn:0,res:0,resT:-99,resHitT:0,overheat:0,
-    parryT:0,parryCd:0,slowUntil:0,phoenixCd:0,comboMult:1,comboStep:0,comboUntil:0,heavyCharge:0,heavyCharging:false,perfectDodgeUntil:0,stormT:0,trailT:0,auraT:0,regenAcc:0,powers:new Set(),activeSets:[],essenceActiveCd:0});
+    parryT:0,parryCd:0,raceAbilityCd:0,slowUntil:0,phoenixCd:0,comboMult:1,comboStep:0,comboUntil:0,heavyCharge:0,heavyCharging:false,perfectDodgeUntil:0,stormT:0,trailT:0,auraT:0,regenAcc:0,powers:new Set(),activeSets:[],essenceActiveCd:0});
 }
 const allSkills = cls=>CLASSES[cls||state.player.class].skills;
 const findSkill = id=>allSkills().find(s=>s.id===id);
@@ -4874,6 +4874,41 @@ function useSkillId(id){
   if(p.powers.has('echo')&&random()<0.25) text(p.x,p.y-72,'Эхо!','#c39bd3',14);
   else p.skillCds[sk.id]=state.time+sk.cd*(1-p.cdr);
   resOnSkill(sk);
+}
+function useRaceAbility(){
+  const p=state.player, race=RACES[p.race]||RACES.human;
+  if(!p.alive||p.raceAbilityCd>state.time) return;
+  const cd=30, until=state.time+8;
+  const burst=(radius,mult,el='physical',magic=false)=>explode(p.x,p.y,radius,mult,magic,race.color,el,true);
+  switch(p.race){
+    case 'human':
+      p.buffs.atk={until,v:0.10}; p.buffs.def={until,v:0.10}; p.buffs.speed={until,v:0.10}; break;
+    case 'sylvant':
+      dodge(); p.buffs.speed={until:state.time+4,v:0.18}; break;
+    case 'stoneborn':
+      p.buffs.def={until:state.time+6,v:0.40}; p.iframes=Math.max(p.iframes,state.time+0.35); break;
+    case 'dragonite':
+      burst(118,1.35,'fire',true); break;
+    case 'noctari':
+      p.buffs.invis={until:state.time+5}; p.buffs.atk={until:state.time+5,v:0.25}; break;
+    case 'eiri':
+      healPlayer(p.maxHp*0.22,true); p.mana=Math.min(p.maxMana,p.mana+p.maxMana*0.22); break;
+    case 'vargar':
+      p.buffs.atk={until:state.time+8,v:0.30}; p.buffs.speed={until:state.time+8,v:0.12}; break;
+    case 'nerid':
+      burst(145,1.05,'ice',true); break;
+    case 'goblin':
+      burst(105,0.85,'poison',true); break;
+    case 'skyran':
+      dodge(); p.buffs.speed={until:state.time+5,v:0.25}; break;
+    case 'ashkin':
+      burst(125,1.15,'fire',true); break;
+    case 'mycelid':
+      burst(112,0.9,'poison',true); healPlayer(p.maxHp*0.08,true); break;
+  }
+  p.raceAbilityCd=state.time+cd;
+  state.fx.push({type:'burst',x:p.x,y:p.y-18,t:0,life:0.45,color:race.color});
+  notify(`${race.icon} ${race.ability} активирована`);
 }
 const ultSkill = ()=>allSkills().find(s=>s.ult);
 function useSlot(i){ useSkillId(state.player.hotbar[i]); }
@@ -8376,7 +8411,7 @@ function doAction(a){
     case 'skill1': useSlot(0); break;
     case 'skill2': useSlot(1); break;
     case 'skill3': useSlot(2); break;
-    case 'skill4': useSlot(3); break;
+    case 'skill4': useSlot(3); break;\n    case 'raceAbility': useRaceAbility(); break;
     case 'ultimate': { const u=ultSkill(); if(u) useSkillId(u.id); break; }
     case 'save': saveGame(true); break;
     case 'fullscreen': toggleFullscreen(); break;
