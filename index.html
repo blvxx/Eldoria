@@ -15,6 +15,12 @@ body{background:#12121f;color:#eee;overflow:hidden;user-select:none}
 .sub{color:#bbb;margin-top:-8px;text-align:center}
 .name-input{padding:12px 20px;font-size:1.1em;border-radius:8px;border:2px solid var(--gold);background:#2c3e50;color:#fff;width:300px;text-align:center}
 .class-grid{display:grid;grid-template-columns:repeat(5,1fr);gap:12px;max-width:1000px;width:100%}
+.race-grid{display:grid;grid-template-columns:repeat(6,minmax(125px,1fr));gap:8px;max-width:1050px;width:100%}
+.race-card{padding:9px 7px;border-radius:9px;background:linear-gradient(145deg,#26394b,#1d2938);border:1px solid #71809655;cursor:pointer;text-align:center;transition:.16s;min-width:0}
+.race-card:hover{transform:translateY(-2px);border-color:#f1c40f99}.race-card.selected{border:2px solid var(--gold);box-shadow:0 0 15px #f1c40f55;padding:8px 6px}
+.race-card .race-icon{font-size:1.7em;line-height:1.4}.race-card .race-name{font-weight:700;font-size:.86em}.race-card .race-desc{font-size:.68em;color:#b9c5d0;margin-top:4px;line-height:1.3}
+.creator-section-title{color:#e8c477;font-size:1.05em;margin:4px 0 -7px}.race-info{color:#d7e0e8;background:#111b2a;border:1px solid #f1c40f55;border-radius:8px;padding:8px 12px;max-width:1050px;width:100%;font-size:.8em;text-align:center;line-height:1.5}
+@media(max-width:850px){.race-grid{grid-template-columns:repeat(3,minmax(100px,1fr))}}@media(max-width:520px){.race-grid{grid-template-columns:repeat(2,minmax(100px,1fr))}}
 @media(max-width:820px){.class-grid{grid-template-columns:repeat(2,1fr)}}
 .class-card{padding:10px;border-radius:10px;background:#2c3e50;border:2px solid transparent;cursor:pointer;text-align:center;transition:.2s}
 .class-card:hover{transform:translateY(-3px);border-color:#f1c40f80}
@@ -359,6 +365,9 @@ button:focus-visible,.class-card:focus-visible{outline:2px solid #f4d99e;outline
     <div class="sub">Нашествие чудовищ началось — королевство ждёт своего героя</div>
     <input type="text" class="name-input" id="playerName" placeholder="Имя героя" maxlength="16">
     <div class="class-grid" id="classGrid"></div>
+    <h2 class="creator-section-title">Выбери происхождение</h2>
+    <div class="race-grid" id="raceGrid"></div>
+    <div id="raceInfo" class="race-info">Выбери расу, чтобы увидеть её особенности.</div>
     <div id="classInfo" style="color:#f1c40f;min-height:1.5em;text-align:center;max-width:950px;font-size:.85em"></div>
     <button class="btn" id="startBtn" disabled>Начать приключение</button>
     <button class="btn secondary" id="loadBtn">Продолжить</button>
@@ -706,6 +715,20 @@ const FAMILY_NAMES = {beast:'Звери',greenskin:'Зеленокожие',unde
 // ============================================================
 // ДАННЫЕ: КЛАССЫ, РЕСУРСЫ, ПОДКЛАССЫ
 // ============================================================
+const RACES = {
+ human:{name:'Люди',icon:'🛡️',color:'#d7b27c',desc:'Универсалы: быстрее осваивают любые навыки.',trait:'Адаптивность',ability:'Воля героя',abilityDesc:'Временно усиливает основные характеристики.',stats:{xpBonus:0.05,atk:0.03,def:0.03,magAtk:0.03,magDef:0.03}},
+ sylvant:{name:'Сильванты',icon:'🌿',color:'#62c98a',desc:'Лесной народ, быстрый и близкий к природе.',trait:'Лесная грация',ability:'Лунный шаг',abilityDesc:'Рывок с краткой неуязвимостью.',stats:{maxMana:0.12,speed:0.08}},
+ stoneborn:{name:'Камнерождённые',icon:'⛰️',color:'#a9a9a9',desc:'Выносливые жители гор с крепкой защитой.',trait:'Горная кровь',ability:'Горная стойка',abilityDesc:'Временно снижает входящий урон.',stats:{maxHp:0.18,def:0.10,speed:-0.05}},
+ dragonite:{name:'Дракониты',icon:'🐉',color:'#e67e52',desc:'Наследники драконов, стойкие к огню.',trait:'Драконья чешуя',ability:'Пламя предков',abilityDesc:'Выдыхает огненный конус.',stats:{atk:0.10,magDef:0.08,fireRes:0.15}},
+ noctari:{name:'Ноктари',icon:'🌙',color:'#9b83d5',desc:'Народ сумрака, мастера скрытности.',trait:'Сумрачное чутьё',ability:'Покров сумрака',abilityDesc:'Скрывает героя и усиливает следующую атаку.',stats:{critRate:0.08,evasion:0.06}},
+ eiri:{name:'Эйри',icon:'✨',color:'#83d9d0',desc:'Дети первозданной природы.',trait:'Живой источник',ability:'Живой источник',abilityDesc:'Создаёт восстанавливающую область.',stats:{hpRegen:0.10,manaRegen:0.10}},
+ vargar:{name:'Варгары',icon:'🐺',color:'#c58a63',desc:'Звериный народ с инстинктом охотника.',trait:'Охотничий инстинкт',ability:'Звериная ярость',abilityDesc:'Усиливает атаки при низком здоровье.',stats:{atk:0.12,maxHp:0.10,magAtk:-0.05}},
+ nerid:{name:'Нериды',icon:'🌊',color:'#59b9d1',desc:'Народ глубин, владеющий водной энергией.',trait:'Дыхание глубин',ability:'Прилив',abilityDesc:'Волна отбрасывает и ослабляет врагов.',stats:{magAtk:0.08,magDef:0.08,manaRegen:0.08}},
+ goblin:{name:'Гоблины',icon:'⚙️',color:'#9ac65b',desc:'Ловкие изобретатели и хитрые бойцы.',trait:'Хитрый расчёт',ability:'Карманная ловушка',abilityDesc:'Ставит ловушку, замедляющую врагов.',stats:{speed:0.06,critRate:0.04,goldFind:0.08}},
+ skyran:{name:'Скайраны',icon:'🪽',color:'#a8c9ec',desc:'Крылатый народ с превосходной мобильностью.',trait:'Лёгкое падение',ability:'Порыв ветра',abilityDesc:'Перемещает героя и отталкивает врагов.',stats:{speed:0.10,evasion:0.04}},
+ ashkin:{name:'Пепельники',icon:'🔥',color:'#db805f',desc:'Народ пепла, устойчивый к жару.',trait:'Пепельная кожа',ability:'Пепельный выброс',abilityDesc:'Взрыв пепла наносит урон и ослепляет.',stats:{fireRes:0.15,magAtk:0.08,maxHp:0.04}},
+ mycelid:{name:'Мицелиды',icon:'🍄',color:'#c39bcf',desc:'Грибной народ, управляющий спорами.',trait:'Споровый покров',ability:'Споровое облако',abilityDesc:'Отравляет и замедляет врагов.',stats:{hpRegen:0.08,manaRegen:0.08,allRes:0.05}}
+};
 const CLASSES = {
   warrior:{name:'Воин',icon:'⚔️',color:'#c0392b',desc:'Мастер меча. Ярость усиливает удары',
     look:{body:'#a93226',trim:'#f1c40f',legs:'#4e342e',skin:'#f1c27d',hair:'#6d4c41',head:'helm',headCol:'#95a5a6',weapon:'sword',cape:'#7b241c'},
@@ -1721,7 +1744,7 @@ const state = {
   camera:{x:0,y:0}, keys:{}, mouse:{x:0,y:0,wx:0,wy:0,down:false},
   time:0, timeOfDay:20, day:1, nextEvent:25, raid:null, bloodMoon:0, caravanUntil:0,
   shake:0, lastTime:0, hudT:0, stocks:{}, stockDay:0, modal:null, npc:null, npcView:'main',
-  selectedClass:null, bossTarget:null, populateT:0, seenT:0,
+  selectedClass:null, selectedRace:null, bossTarget:null, populateT:0, seenT:0,
   zones:[], allies:[], weather:{type:'clear',until:120}, market:null, buyback:[], escort:null, prisoner:null,
   maps:{}, fishing:null, pendingExit:null, casting:null, flash:0, rebinding:null, wasNight:false, forgeSel:null, npcStory:null, codexTab:'beasts', bigMapBase:null, achT:0
 };
@@ -4027,7 +4050,7 @@ function normalizeMastery(p){
 }
 
 const xpFor = l=>Math.round(80*Math.pow(l,1.6)+20);
-const PERSIST = ['name','class','level','xp','xpNext','hp','mana','gold','statPoints','skillPoints','skills','statAlloc','inventory','equipment','quests','bounties','cleared',
+const PERSIST = ['name','class','race','level','xp','xpNext','hp','mana','gold','statPoints','skillPoints','skills','statAlloc','inventory','equipment','quests','bounties','cleared',
   'kills','deaths','playTime','hotbar','subclass','pets','pet','stash','rep','achievements','bestiary','stats','tutorial','heroId','worldSeed','worldDiscoveries','mapId','villages','camps','outposts','visited','fishing','masteryPoints','masteryRanks','essenceInventory','essenceLoadout','essenceDust','essenceDryStreak','essenceRngState','essenceSeq','essenceCodex','essenceHunter','essenceCosmetics'];
 const newHeroId = ()=>Date.now().toString(36)+random().toString(36).slice(2,8);
 // Обучение: шаги проходятся по порядку
@@ -4049,9 +4072,10 @@ function tutStep(id){
 const emptyEquip = ()=>({weapon:null,helmet:null,armor:null,boots:null,accessory:null});
 const emptyStats = ()=>({bossKills:0,eliteKills:0,namedKills:0,raidsWon:0,crafted:0,maxUp:0,parries:0,speedClears:0,fullSet:0,escorts:0,maxHit:0,goldEarned:0,arenaBest:0,fish:0,worldBosses:0,campsFreed:0,outpostsTaken:0,classTrials:0,riftRuns:0,riftBest:0,perfectDodges:0,comboFinishes:0});
 function defaultHotbar(cls){ const a=CLASSES[cls].skills.filter(s=>s.type==='active'&&!s.ult&&!s.sub).map(s=>s.id); return [a[0]||null,a[1]||null,a[2]||null,a[3]||null]; }
-function newPlayer(name,cls){
+function newPlayer(name,cls,race){
+  race=RACES[race]?race:'human';
   const heroId=newHeroId();
-  const p={name,class:cls,level:1,xp:0,xpNext:xpFor(1),hp:1,mana:1,maxHp:0,maxMana:0,gold:60,statPoints:0,skillPoints:1,skills:{},
+  const p={name,class:cls,race,level:1,xp:0,xpNext:xpFor(1),hp:1,mana:1,maxHp:0,maxMana:0,gold:60,statPoints:0,skillPoints:1,skills:{},
     statAlloc:{maxHp:0,maxMana:0,atk:0,def:0,magAtk:0,magDef:0,speed:0},inventory:[],equipment:emptyEquip(),
     quests:{},bounties:[],cleared:{},kills:0,deaths:0,playTime:0,hotbar:defaultHotbar(cls),subclass:null,pets:{},pet:null,stash:[],rep:0,
     achievements:{},bestiary:{},stats:emptyStats(),tutorial:0,heroId,worldSeed:worldSeedFromHero(heroId),worldDiscoveries:{},masteryPoints:0,masteryRanks:{},essenceInventory:[],essenceLoadout:{active:null,passive:[null,null]},essenceDust:0,essenceDryStreak:0,essenceRngState:(hashWorldSeed('eldoria-essence-v1:'+heroId)||0x91E10DA5),essenceSeq:0,essenceCodex:{discovered:{},bossJournal:{},history:[]},essenceHunter:emptyEssenceHunter(),essenceCosmetics:{unlocked:{},title:null,aura:null},
@@ -4076,6 +4100,8 @@ function recalcStats(full){
   for(const k of STAT_KEYS) b[k]=0;
   Object.assign(b,cls.base);
   for(const k in cls.grow) b[k]+=cls.grow[k]*L;
+  const race=RACES[p.race]||RACES.human;
+  for(const [k,v] of Object.entries(race.stats||{})){ if(PCT_KEYS.has(k)||k==='hpRegen'||k==='manaRegen') b[k]=(b[k]||0)+v; else b[k]=(b[k]||0)*(1+v); }
   const A=p.statAlloc;
   b.maxHp+=(A.maxHp||0)*20; b.maxMana+=(A.maxMana||0)*12; b.atk+=(A.atk||0)*2; b.def+=(A.def||0)*2;
   b.magAtk+=(A.magAtk||0)*2; b.magDef+=(A.magDef||0)*2; b.speed+=(A.speed||0)*6;
@@ -7823,6 +7849,7 @@ function prepareSaveData(input){
   const data=validateSaveEnvelope(cleanSaveTree(JSON.parse(JSON.stringify(input)))), p=data.player;
   data.timestamp=finiteSaveNum(data.timestamp,Date.now(),0,8640000000000000,true);
   p.name=String(p.name||'Герой').trim().slice(0,16)||'Герой';
+  p.race=RACES[p.race]?p.race:'human';
   p.level=finiteSaveNum(p.level,1,1,MAX_LEVEL,true);
   normalizeMastery(p);
   p.xp=finiteSaveNum(p.xp,0,0,1e12,false); p.xpNext=xpFor(p.level);
@@ -8054,7 +8081,7 @@ function startWorld(){
 }
 function startNewGame(){
   const name=$('playerName').value.trim();
-  state.player=newPlayer(name,state.selectedClass);
+  state.player=newPlayer(name,state.selectedClass,state.selectedRace);
   state.timeOfDay=20; state.day=1;
   startWorld(); recalcStats(true);
   showGame();
@@ -8082,7 +8109,20 @@ function initCreator(){
     };
     grid.appendChild(card);
   });
-  function check(){ startBtn.disabled=!(state.selectedClass && nameInput.value.trim().length>=2); }
+  const raceGrid=$('raceGrid'), raceInfo=$('raceInfo');
+  Object.entries(RACES).forEach(([key,race])=>{
+    const card=document.createElement('div'); card.className='race-card'; card.dataset.race=key;
+    card.innerHTML='<div class="race-icon">'+race.icon+'</div><div class="race-name" style="color:'+race.color+'">'+esc(race.name)+'</div><div class="race-desc">'+esc(race.desc)+'</div>';
+    card.onclick=()=>{
+      document.querySelectorAll('.race-card').forEach(c=>c.classList.remove('selected'));
+      card.classList.add('selected'); state.selectedRace=key;
+      const stats=Object.entries(race.stats).map(([k,v])=>k+': <b>'+(v>0?'+':'')+Math.round(v*100)+'%</b>').join(' · ');
+      raceInfo.innerHTML='<b style="color:'+race.color+'">'+esc(race.name)+'</b> — '+esc(race.trait)+'. <b>Активная способность:</b> '+esc(race.ability)+' — '+esc(race.abilityDesc)+'<br>'+stats;
+      check();
+    };
+    raceGrid.appendChild(card);
+  });
+  function check(){ startBtn.disabled=!(state.selectedClass && state.selectedRace && nameInput.value.trim().length>=2); }
   nameInput.oninput=check;
   startBtn.onclick=()=>{
     initAudio();
