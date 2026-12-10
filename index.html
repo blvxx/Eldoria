@@ -727,7 +727,7 @@ const RACES = {
  goblin:{name:'Гоблины',icon:'⚙️',color:'#9ac65b',desc:'Ловкие изобретатели и хитрые бойцы.',trait:'Хитрый расчёт',ability:'Карманная ловушка',abilityDesc:'Ставит ловушку, замедляющую врагов.',stats:{speed:0.06,critRate:0.04,goldFind:0.08}},
  skyran:{name:'Скайраны',icon:'🪽',color:'#a8c9ec',desc:'Крылатый народ с превосходной мобильностью.',trait:'Лёгкое падение',ability:'Порыв ветра',abilityDesc:'Перемещает героя и отталкивает врагов.',stats:{speed:0.10,evasion:0.04}},
  ashkin:{name:'Пепельники',icon:'🔥',color:'#db805f',desc:'Народ пепла, устойчивый к жару.',trait:'Пепельная кожа',ability:'Пепельный выброс',abilityDesc:'Взрыв пепла наносит урон и ослепляет.',stats:{fireRes:0.15,magAtk:0.08,maxHp:0.04}},
- mycelid:{name:'Мицелиды',icon:'🍄',color:'#c39bcf',desc:'Грибной народ, управляющий спорами.',trait:'Споровый покров',ability:'Споровое облако',abilityDesc:'Отравляет и замедляет врагов.',stats:{hpRegen:0.08,manaRegen:0.08,poisonRes:0.15}}
+ mycelid:{name:'Мицелиды',icon:'🍄',color:'#c39bcf',desc:'Грибной народ, управляющий спорами.',trait:'Споровый покров',ability:'Споровое облако',abilityDesc:'Отравляет и замедляет врагов.',stats:{hpRegen:0.08,manaRegen:0.08,allRes:0.05}}
 };
 const CLASSES = {
   warrior:{name:'Воин',icon:'⚔️',color:'#c0392b',desc:'Мастер меча. Ярость усиливает удары',
@@ -4101,7 +4101,7 @@ function recalcStats(full){
   Object.assign(b,cls.base);
   for(const k in cls.grow) b[k]+=cls.grow[k]*L;
   const race=RACES[p.race]||RACES.human;
-  for(const [k,v] of Object.entries(race.stats||{})){ if(PCT_KEYS.has(k)) b[k]=(b[k]||0)+v; else b[k]=(b[k]||0)*(1+v); }
+  for(const [k,v] of Object.entries(race.stats||{})){ if(PCT_KEYS.has(k)||k==='hpRegen'||k==='manaRegen') b[k]=(b[k]||0)+v; else b[k]=(b[k]||0)*(1+v); }
   const A=p.statAlloc;
   b.maxHp+=(A.maxHp||0)*20; b.maxMana+=(A.maxMana||0)*12; b.atk+=(A.atk||0)*2; b.def+=(A.def||0)*2;
   b.magAtk+=(A.magAtk||0)*2; b.magDef+=(A.magDef||0)*2; b.speed+=(A.speed||0)*6;
