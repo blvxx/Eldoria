@@ -8151,7 +8151,7 @@ function initCreator(){
     card.onclick=()=>{
       document.querySelectorAll('.race-card').forEach(c=>c.classList.remove('selected'));
       card.classList.add('selected'); state.selectedRace=key;
-      const stats=Object.entries(race.stats).map(([k,v])=>k+': <b>'+(v>0?'+':'')+Math.round(v*100)+'%</b>').join(' · ');
+      const stats=Object.entries(race.stats).map(([k,v])=>(STAT_NAMES[k]||k)+': <b>'+(v>0?'+':'')+(k==='hpRegen'||k==='manaRegen'?v.toFixed(1)+(k==='hpRegen'?' HP/с':' маны/с'):Math.round(v*100)+'%')+'</b>').join(' · ');
       raceInfo.innerHTML='<b style="color:'+race.color+'">'+esc(race.name)+'</b> — '+esc(race.trait)+'. <b>Активная способность:</b> '+esc(race.ability)+' — '+esc(race.abilityDesc)+'<br>'+stats;
       check();
     };
