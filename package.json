@@ -1,0 +1,8 @@
+{
+  "name": "eldoria-browser-rpg",
+  "version": "1.5.4",
+  "private": true,
+  "description": "Однофайловая браузерная Action RPG Королевство Эльдория",
+  "scripts": { "test": "node --test tests/*.test.js" },
+  "engines": { "node": ">=18" }
+}
