@@ -13,7 +13,8 @@ test('Stage 18 dungeon wall props are opt-in and do not mutate room or gameplay 
  assert.match(helper,/window\.ELDORIA_DUNGEON_PROPS_PREVIEW/);
  assert.match(helper,/\{lava:0,crypt:1,cave:2\}/);
  assert.match(helper,/z\.rooms/);
- assert.match(helper,/z\.tiles\[wallRow\*cols\+col\]===0/,'props must attach only to wall cells');
+ assert.match(helper,/z\.tiles\[row\*cols\+col\]===0/,'props must attach only to wall cells');
+ assert.match(helper,/wallRows=\[\(room\.y\|0\)-1,\(room\.y\|0\)\+\(room\.h\|0\)\]/,'props may use either horizontal room boundary');
  assert.match(helper,/drawImage\(atlas,bannerFrame\*64\+27,5,10,21/);
  assert.match(helper,/drawImage\(atlas,197,5,54,22/);
  assert.doesNotMatch(helper,/\b(?:random|Math\.random)\s*\(/,'placement must not consume game RNG');
