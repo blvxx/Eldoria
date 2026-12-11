@@ -64,7 +64,7 @@ test('AssetLoader caches concurrent requests for the same key', async () => {
   const { AssetLoader } = await import('../src/assets/AssetLoader.mjs');
   let constructions = 0;
   class FakeImage {
-    constructor() { constructions += 1; this.width = 32; this.height = 32; }
+    constructor() { constructions += 1; this.width = 32; this.height = 32; this.naturalWidth = 32; this.naturalHeight = 32; }
     set src(value) {
       this.source = value;
       queueMicrotask(() => this.onload && this.onload());
