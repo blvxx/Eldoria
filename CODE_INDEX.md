@@ -1,7 +1,7 @@
 # Индекс кода Эльдории
 
 > Автоматически сгенерировано из `index.html`. Не редактировать вручную.
-> Строк: 9315; символов: 1048352; найдено символов: 794.
+> Строк: 9335; символов: 1051146; найдено символов: 798.
 
 ## Секции
 
@@ -916,9 +916,13 @@
 | `stringify` | function | 9208 |
 | `entry` | data | 9215 |
 | `checks` | function | 9230 |
-| `reportText` | function | 9244 |
-| `copyText` | function | 9271 |
-| `open` | function | 9281 |
-| `runChecks` | function | 9299 |
+| `inspectorText` | function | 9244 |
+| `itemView` | arrow | 9247 |
+| `equipment` | data | 9248 |
+| `data` | data | 9252 |
+| `reportText` | function | 9263 |
+| `copyText` | function | 9290 |
+| `open` | function | 9300 |
+| `runChecks` | function | 9319 |
 
 Обновить: `npm run index`. Получить фрагмент: `npm run slice -- drawHumanoid`.
