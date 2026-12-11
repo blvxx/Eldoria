@@ -96,11 +96,37 @@ const {chromium}=require('playwright');
   if(await treePreviewPage.locator('#modal').evaluate(el=>el.classList.contains('open'))){
    await treePreviewPage.keyboard.press('Escape');
   }
-  await treePreviewPage.waitForTimeout(1400);
-  const previewDrawCalls=await treePreviewPage.evaluate(()=>window.__eldoriaPreviewDrawCalls.length);
-  if(previewDrawCalls===0)throw new Error('No Stage 15 tree atlas was drawn in the running world scene');
+  const forestTarget=await treePreviewPage.evaluate(()=>{
+   const trees=(state.zone&&state.zone.solids||[]).filter(o=>o.draw==='tree');
+   let best=null,bestScore=-1;
+   for(const anchor of trees){
+    const nearby=trees.filter(t=>Math.abs(t.x-anchor.x)<560&&Math.abs(t.y-anchor.y)<340);
+    const broadleaf=nearby.filter(t=>t.kind==='oak'||t.kind==='dead').length;
+    const conifers=nearby.filter(t=>t.kind==='pine').length;
+    const score=nearby.length+Math.min(broadleaf,conifers)*50;
+    if(broadleaf&&conifers&&score>bestScore){
+     bestScore=score;
+     best={x:anchor.x,y:anchor.y,count:nearby.length,broadleaf,conifers};
+    }
+   }
+   if(!best)return {available:false,treeCount:trees.length};
+   state.player.x=best.x;state.player.y=best.y;
+   state.player.vx=0;state.player.vy=0;
+   snapCamera();
+   return {available:true,...best};
+  });
+  if(!forestTarget.available)throw new Error('No mixed broadleaf/conifer cluster found for the Stage 15 visual smoke test: '+JSON.stringify(forestTarget));
+  await treePreviewPage.waitForTimeout(900);
+  const previewDrawCounts=await treePreviewPage.evaluate(()=>{
+   const calls=window.__eldoriaPreviewDrawCalls;
+   return {
+    broadleaf:calls.filter(url=>url.includes('broadleaf-atlas.webp')).length,
+    conifers:calls.filter(url=>url.includes('conifers-atlas.webp')).length
+   };
+  });
+  if(previewDrawCounts.broadleaf===0||previewDrawCounts.conifers===0)throw new Error('Both tree atlases must be drawn in the forest scene: '+JSON.stringify({forestTarget,previewDrawCounts}));
   await treePreviewPage.screenshot({path:'artifacts/tree-texture-preview-world.png',fullPage:true});
-  console.log('Stage 15 preview draw calls:',previewDrawCalls);
+  console.log('Stage 15 forest preview:',JSON.stringify({forestTarget,previewDrawCounts}));
   await treePreviewPage.close();
 
   await page.screenshot({path:'artifacts/eldoria-smoke.png',fullPage:true}).catch(()=>{});
