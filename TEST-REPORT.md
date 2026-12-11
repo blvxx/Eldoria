@@ -141,3 +141,10 @@
 - The complete browser suite, including the real save → backup → reload → continue round-trip for format v4, passed.
 - [Stage 21 Chromium screenshots and smoke-test artifacts](https://github.com/blvxx/Eldoria/actions/runs/48878553436/artifacts/16570658424).
 - Owner-side visual review remains pending; Stage 21 stays opt-in until contrast, readability and frame cost are reviewed in a normal browser.
+
+
+## Stage 22 — dynamic lighting preview
+- Added static regression coverage for the opt-in flag, restoration of Canvas compositing state, single-buffer reuse, deterministic animation and 20/6 source caps.
+- Chromium coverage added for torch lights in Goblin Cave/Crypt, crystal lighting in Dragon Lair and local illumination on existing Ash volcanic-water tiles.
+- Preview uses no image assets and makes no additional network requests.
+- Final CI results and screenshot artifact will be appended after the Stage 22 branch workflow completes.

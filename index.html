@@ -2931,11 +2931,16 @@ function drawTorch(t){
   if(!t.wall){ ctx.fillStyle='#5d4037'; ctx.fillRect(t.x-2,t.y-34,4,34); }
   else { ctx.fillStyle='#424949'; ctx.fillRect(t.x-5,t.y-30,10,4); }
   const tm=state.time, fl=Math.sin(tm*13+t.x*.17)*1.8, sway=Math.sin(tm*7+t.x*.07)*1.2;
-  glowC(t.x+sway,t.y-42,7+fl*.45,'#e67e22',20);
+  const stage22=window.ELDORIA_DYNAMIC_LIGHTING_PREVIEW&&window.ELDORIA_DYNAMIC_LIGHTING_PREVIEW.enabled;
+  glowC(t.x+sway,t.y-42,stage22?9+fl*.58:7+fl*.45,'#e67e22',stage22?28:20);
   ctx.save(); ctx.translate(t.x+sway,t.y-39); ctx.globalAlpha=.88;
   ctx.fillStyle='#ff9b43'; P(); ctx.moveTo(0,4); ctx.bezierCurveTo(-8,-2,-3,-12,1,-17+fl); ctx.bezierCurveTo(2,-9,10,-7,5,4); ctx.closePath(); ctx.fill();
   ctx.fillStyle='#ffe9a8'; P(); ctx.moveTo(0,2); ctx.quadraticCurveTo(-2,-5,2,-10-fl*.25); ctx.quadraticCurveTo(8,-4,2,2); ctx.closePath(); ctx.fill(); ctx.restore();
-  for(let i=0;i<2;i++){ const q=(tm*16+t.x*.11+i*7)%18; fillC(t.x+sway+Math.sin(tm*4+i+t.x)*2,t.y-48-q,1.05,'#ffc56c'); }
+  for(let i=0;i<(stage22?4:2);i++){
+    const q=(tm*(stage22?18:16)+t.x*.11+i*7)%(stage22?24:18);
+    const emberX=t.x+sway+Math.sin(tm*(stage22?5.1:4)+i+t.x)*2.2;
+    fillC(emberX,t.y-48-q,stage22?0.9+(i%2)*0.18:1.05,'#ffc56c');
+  }
 }
 function drawPortal(po){
   const {x,y}=po, col=po.color, t=state.time, preview=window.ELDORIA_DUNGEON_TREASURE_PREVIEW;
@@ -4103,7 +4108,10 @@ function drawCampSite(c){
     ctx.fillStyle='rgba(0,0,0,0.35)'; P(); ctx.moveTo(tx-8,ty); ctx.lineTo(tx,ty-22); ctx.lineTo(tx+8,ty); ctx.fill();
   }
   shadow(x,y+12,16,5); for(let i=0;i<5;i++) fillC(x+Math.cos(i*1.3)*9,y+10+Math.sin(i*1.3)*4,3.5,'#5d4037');
-  glowC(x,y+4+Math.sin(state.time*10)*1.5,6,c.freed?'#f5b041':'#e67e22',16);
+  const stage22=window.ELDORIA_DYNAMIC_LIGHTING_PREVIEW&&window.ELDORIA_DYNAMIC_LIGHTING_PREVIEW.enabled;
+  const firePulse=Math.sin(state.time*11+x*.013);
+  glowC(x,y+4+firePulse*1.5,stage22?9+firePulse*.8:6,c.freed?'#f5b041':'#e67e22',stage22?24:16);
+  if(stage22){for(let i=0;i<3;i++){const phase=state.time*(2.4+i*.31)+i*2.1+x*.003,rise=(state.time*(9+i*1.7)+i*11+x*.017)%28;fillC(x+Math.sin(phase)*5,y+2-rise,.8+(i%2)*.25,c.freed?'#ffd27d':'#ffb05e');}}
   drawBonfireSprite(x,y+6,1);
   const bx=x+40, by=y+10;
   ctx.strokeStyle='#4e342e'; ctx.lineWidth=3; P(); ctx.moveTo(bx,by); ctx.lineTo(bx,by-70); ctx.stroke();
@@ -6337,7 +6345,9 @@ function drawGroundWorld(z,cx,cy){
         ctx.strokeStyle='rgba(255,125,48,0.7)'; ctx.lineWidth=2; P();
         ctx.moveTo(c*TS+9,r*TS+18); ctx.lineTo(c*TS+24,r*TS+26); ctx.lineTo(c*TS+19,r*TS+39);
         ctx.moveTo(c*TS+42,r*TS+8); ctx.lineTo(c*TS+36,r*TS+25); ctx.lineTo(c*TS+55,r*TS+45); ctx.stroke();
-        if((c*13+r*7)%4===0) glowC(c*TS+32,r*TS+32,7,'#e67e22',12);
+        const stage22=window.ELDORIA_DYNAMIC_LIGHTING_PREVIEW&&window.ELDORIA_DYNAMIC_LIGHTING_PREVIEW.enabled;
+        if((c*13+r*7)%4===0){const pulse=stage22?Math.sin(state.time*4.4+c*.21+r*.19):0;glowC(c*TS+32,r*TS+32,stage22?8.2+pulse*1.6:7,'#e67e22',stage22?17:12);}
+        if(stage22&&(c*17+r*23)%13===0){const phase=state.time*2.8+c*.37+r*.29,lift=(state.time*12+c*7+r*5)%24;ctx.save();ctx.globalAlpha=.38+.2*Math.sin(phase);fillC(c*TS+26+Math.sin(phase)*5,r*TS+25-lift,.85,'#ffb36b');ctx.restore();}
       } else {
         ctx.strokeStyle=swamp?'rgba(180,220,170,0.12)':'rgba(255,255,255,0.14)'; ctx.lineWidth=2;
         const o=Math.sin(state.time*1.5+c*0.7+r*1.3)*8;
@@ -7167,12 +7177,15 @@ function drawTexts(){
   ctx.globalAlpha=1;
 }
 function drawLighting(){
-  const z=state.zone; let amb;
+  const z=state.zone, preview=window.ELDORIA_DYNAMIC_LIGHTING_PREVIEW;
+  const stage22=!!(preview&&preview.enabled), stats=stage22?preview.stats:null;
+  if(stats){stats.coloredLights=0;stats.torchLights=0;stats.campfireLights=0;stats.portalLights=0;stats.fireLights=0;stats.magicLights=0;stats.crystalLights=0;stats.lavaTileLights=0;}
+  let amb;
   if(z.kind==='world'){ const dayness=(Math.cos(state.timeOfDay/DAY_LEN*TAU)+1)/2; amb=(1-dayness)*0.72; const w=state.weather.type; if(w==='rain'||w==='storm') amb=Math.max(amb,w==='storm'?0.35:0.2); }
   else amb=z.arena?0.22:0.6;
   if(z.kind==='world'&&z.id==='swamp') amb=Math.max(amb,0.12);
   if(z.kind==='world'&&z.id==='ash') amb=Math.max(amb,0.18);
-  if(amb<0.03) return;
+  if(amb<0.03&&!stage22) return;
   if(!lightSprite) initLightSprite();
   const L=lightCtx, cx=Math.round(state.camera.x), cy=Math.round(state.camera.y), now=state.time;
   const ls=graphicsLightScale();
@@ -7187,30 +7200,53 @@ function drawLighting(){
     if(sx<-sr||sy<-sr||sx>W+sr||sy>H+sr) return;
     L.globalAlpha=i; L.drawImage(lightSprite,sx-sr,sy-sr,sr*2,sr*2);
   };
+  let coloredCount=0;const maxColored=20;
+  const colorLight=(x,y,r,color,alpha,kind='magic')=>{
+    if(!stage22||coloredCount>=maxColored||!L.createRadialGradient)return;
+    const sx=W/2+(x-cx-W/(2*CAMERA_ZOOM))*CAMERA_ZOOM,sy=H/2+(y-cy-H/(2*CAMERA_ZOOM))*CAMERA_ZOOM,sr=r*CAMERA_ZOOM;
+    if(sx<-sr||sy<-sr||sx>W+sr||sy>H+sr)return;
+    const rgb=Array.isArray(color)?color:lightColorRGB(color,[255,164,92]),g=L.createRadialGradient(sx,sy,0,sx,sy,sr);
+    g.addColorStop(0,`rgba(${rgb[0]},${rgb[1]},${rgb[2]},${alpha})`);
+    g.addColorStop(.42,`rgba(${rgb[0]},${rgb[1]},${rgb[2]},${alpha*.38})`);
+    g.addColorStop(1,`rgba(${rgb[0]},${rgb[1]},${rgb[2]},0)`);
+    const previousComposite=L.globalCompositeOperation,previousAlpha=L.globalAlpha;
+    L.globalCompositeOperation='screen';L.globalAlpha=1;L.fillStyle=g;L.fillRect(sx-sr,sy-sr,sr*2,sr*2);
+    L.globalCompositeOperation=previousComposite;L.globalAlpha=previousAlpha;coloredCount++;
+    if(stats){stats.coloredLights++;if(kind==='torch')stats.torchLights++;else if(kind==='campfire')stats.campfireLights++;else if(kind==='portal')stats.portalLights++;else if(kind==='fire')stats.fireLights++;else if(kind==='crystal')stats.crystalLights++;else if(kind==='lava')stats.lavaTileLights++;else stats.magicLights++;}
+  };
   const p=state.player;
   light(p.x,p.y-20,z.kind==='world'?240:290,1);
-  for(const t of z.torches) light(t.x,t.y-40,150+Math.sin(now*9+t.x)*8,0.95);
-  for(const po of z.portals) light(po.x,po.y-46,170,0.9);
-  for(const pr of state.projectiles) light(pr.x,pr.y,pr.kind==='fireball'?110:70,0.7);
-  for(const f of state.fx){ if(f.type==='boom') light(f.x,f.y,f.r*2,0.9*(1-f.t/f.life)); else if(f.type==='bolt') light(f.pts[f.pts.length-1].x,f.pts[f.pts.length-1].y,140,0.8*(1-f.t/f.life)); }
+  for(const t of z.torches){
+    const flicker=stage22?(Math.sin(now*17+t.x*.17)*7+Math.sin(now*29+t.y*.13)*2.5):0;
+    light(t.x,t.y-40,150+Math.sin(now*9+t.x)*8+flicker,stage22?0.93+Math.sin(now*19+t.x*.08)*.025:0.95);
+    if(stage22)colorLight(t.x,t.y-42,72+flicker*1.4,[255,145,67],.2+Math.sin(now*15+t.x*.11)*.025,'torch');
+  }
+  for(const po of z.portals){const pulse=stage22?Math.sin(now*3.1+po.x*.01):0;light(po.x,po.y-46,stage22?170+pulse*10:170,stage22?0.9+pulse*.025:0.9);if(stage22)colorLight(po.x,po.y-46,96,lightColorRGB(po.color,[115,178,255]),.18+pulse*.018,'portal');}
+  for(const pr of state.projectiles){const fire=pr.kind==='fireball',flicker=stage22&&fire?Math.sin(now*18+pr.x*.02):0;light(pr.x,pr.y,fire?(stage22?110+flicker*9:110):70,0.7);if(stage22&&fire)colorLight(pr.x,pr.y,86+flicker*8,[255,126,53],.24,'fire');}
+  for(const f of state.fx){if(f.type==='boom'){light(f.x,f.y,f.r*2,0.9*(1-f.t/f.life));if(stage22)colorLight(f.x,f.y,f.r*1.8,lightColorRGB(f.color,[255,129,62]),.2*(1-f.t/f.life),'fire');}else if(f.type==='bolt')light(f.pts[f.pts.length-1].x,f.pts[f.pts.length-1].y,140,0.8*(1-f.t/f.life));}
   for(const zn of state.zones) if(zn.owner!=='enemy') light(zn.x,zn.y,zn.r*1.3,0.55);
   for(const a of state.allies) if(a.kind==='orb'||a.type==='fairy') light(a.x,a.y-(a.type==='fairy'?30:0),a.kind==='orb'?110:80,0.75);
-  for(const s of z.shrines) if(!s.used) light(s.x,s.y-55,110,0.8);
-  if(z.essenceAltar) light(z.essenceAltar.x,z.essenceAltar.y-40,135,0.85);
-  for(const l of z.loot){ if(l.kind==='essence') light(l.x,l.y-12,85,0.9); else if(l.kind==='item'&&l.entry.rar&&l.entry.rar!=='common') light(l.x,l.y-10,50,0.6); }
+  for(const s of z.shrines)if(!s.used){const pulse=stage22?Math.sin(now*3+s.x*.015):0,d=SHRINES[s.type];light(s.x,s.y-55,stage22?110+pulse*9:110,stage22?0.8+pulse*.035:0.8);if(stage22)colorLight(s.x,s.y-58,86,d&&d.col||[130,190,255],.2+pulse*.018,'magic');}
+  if(z.essenceAltar){const pulse=stage22?Math.sin(now*2.7+z.essenceAltar.x*.01):0;light(z.essenceAltar.x,z.essenceAltar.y-40,stage22?135+pulse*12:135,stage22?0.85+pulse*.035:0.85);if(stage22)colorLight(z.essenceAltar.x,z.essenceAltar.y-48,108,[189,121,243],.22+pulse*.02,'magic');}
+  for(const l of z.loot){if(l.kind==='essence'){light(l.x,l.y-12,85,0.9);if(stage22)colorLight(l.x,l.y-12,62,[190,139,255],.16,'magic');}else if(l.kind==='item'&&l.entry.rar&&l.entry.rar!=='common'){light(l.x,l.y-10,50,0.6);if(stage22)colorLight(l.x,l.y-10,38,[232,196,119],.12,'magic');}}
   if(z.kind==='world'){
     for(const o of z.solids) if(o.draw==='house'){ light(o.x+28,o.y+36,55,0.55); light(o.x+o.w-28,o.y+36,55,0.55); if(o.forge) light(o.x+o.w+18,o.y+o.h-20,90,0.85); }
     if(state.prisoner) light(state.prisoner.x+40,state.prisoner.y+42,130,0.85);
-    for(const c of z.camps||[]) light(c.x,c.y,150,0.9);
-    for(const o of z.outposts||[]) if(o.taken) light(o.x-34,o.y-6,90,0.8);
-    for(const g of z.glows||[]) light(g.x,g.y-8,45,0.55);
-    if(z.waystone) light(z.waystone.x,z.waystone.y-32,90,0.8);
+    for(const c of z.camps||[]){const flicker=stage22?Math.sin(now*13+c.x*.03)+Math.sin(now*21+c.y*.02)*.35:0;light(c.x,c.y,stage22?164+flicker*9:150,stage22?0.9+flicker*.015:0.9);if(stage22)colorLight(c.x,c.y-8,112+flicker*6,[255,146,69],.22,'campfire');}
+    for(const o of z.outposts||[])if(o.taken)light(o.x-34,o.y-6,90,0.8);
+    for(const g of z.glows||[]){light(g.x,g.y-8,45,0.55);if(stage22)colorLight(g.x,g.y-8,48,Array.isArray(g.c)?g.c:lightColorRGB(g.c,[135,220,180]),.14,'magic');}
+    if(z.waystone){const pulse=stage22?Math.sin(now*3+z.waystone.x*.01):0;light(z.waystone.x,z.waystone.y-32,stage22?90+pulse*8:90,stage22?0.8+pulse*.025:0.8);if(stage22)colorLight(z.waystone.x,z.waystone.y-34,66,[93,173,226],.16,'magic');}
     for(const e of z.exits||[]) light(e.x,e.y,110,0.6);
     if(state.escort) light(state.escort.x,state.escort.y-30,120,0.7);
   }
-  else for(const d of z.decor) if(d.type==='mushroom'||d.type==='crystal') light(d.x,d.y-10,60,0.6);
-  for(const e of z.enemies){ if(e.breathT>0) light(e.x+e.face*e.size*2.5,e.y-e.size*2,220,0.9); if(e.type==='lichCrystal') light(e.x,e.y-26,90,0.8); }
+  else for(const d of z.decor)if(d.type==='mushroom'||d.type==='crystal'){const crystal=d.type==='crystal',lava=crystal&&z.themeId==='lava',pulse=stage22?Math.sin(now*3.5+d.x*.02+d.y*.013):0;light(d.x,d.y-10,stage22?60+pulse*7:60,stage22?0.6+pulse*.025:0.6);if(stage22)colorLight(d.x,d.y-12,lava?80:58,lava?[255,103,57]:crystal?[133,112,255]:[76,205,177],lava?0.19:0.14,lava?'crystal':'magic');}
+  for(const e of state.enemies){if(e.breathT>0){light(e.x+e.face*e.size*2.5,e.y-e.size*2,220,0.9);if(stage22)colorLight(e.x+e.face*e.size*2.5,e.y-e.size*2,100,[255,116,54],.18,'fire');}if(e.type==='lichCrystal')light(e.x,e.y-26,90,0.8);}
+  if(stage22&&z.kind==='world'&&z.id==='ash'&&z.tiles&&z.cols){
+    let lavaCount=0;const c0=Math.max(0,Math.floor(cx/TS)-1),c1=Math.min(z.cols-1,Math.floor((cx+W/CAMERA_ZOOM)/TS)+1),r0=Math.max(0,Math.floor(cy/TS)-1),r1=Math.min(z.rows-1,Math.floor((cy+H/CAMERA_ZOOM)/TS)+1);
+    for(let row=r0;row<=r1&&lavaCount<6;row++)for(let col=c0;col<=c1&&lavaCount<6;col++){if(z.tiles[row*z.cols+col]!==TILE.WATER)continue;const x=col*TS+32,y=row*TS+32,pulse=Math.sin(now*3.7+col*.19+row*.23);light(x,y,86+pulse*8,.42);colorLight(x,y,72+pulse*5,[255,104,48],.17,'lava');lavaCount++;}
+  }
   L.globalAlpha=1; L.globalCompositeOperation='source-over';
+  if(stats)stats.coloredLights=Math.min(coloredCount,maxColored);
   ctx.save(); ctx.setTransform(1,0,0,1,0,0); ctx.drawImage(lightCanvas,0,0,canvas.width,canvas.height); ctx.restore();
 }
 function drawParallaxFog(cx,cy){
@@ -9955,6 +9991,15 @@ window.addEventListener('load',()=>{
   const params=new URLSearchParams(location.search);
   if(params.get('dungeonAtmospherePreview')!=='1') return;
   window.ELDORIA_DUNGEON_ATMOSPHERE_PREVIEW={enabled:true};
+})();
+</script>
+
+<script id="eldoria-dynamic-lighting-preview-loader">
+// Stage 22 is opt-in. The existing Canvas light buffer remains the only lighting buffer.
+(function(){
+  const params=new URLSearchParams(location.search);
+  if(params.get('dynamicLightingPreview')!=='1') return;
+  window.ELDORIA_DYNAMIC_LIGHTING_PREVIEW={enabled:true,stats:{coloredLights:0,torchLights:0,campfireLights:0,portalLights:0,fireLights:0,magicLights:0,crystalLights:0,lavaTileLights:0}};
 })();
 </script>
 </body>
