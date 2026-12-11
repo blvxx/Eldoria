@@ -3,11 +3,14 @@ const {chromium}=require('playwright');
  const browser=await chromium.launch({headless:true});
  try{
   const page=await browser.newPage(),errors=[];
+  const defaultTreeAssetRequests=[];
+  page.on('request',req=>{if(req.url().includes('/assets/textures/tree-preview/'))defaultTreeAssetRequests.push(req.url())});
   page.on('pageerror',e=>errors.push(e.message));
   page.on('console',m=>{if(m.type()==='error')errors.push(m.text())});
   const response=await page.goto('http://127.0.0.1:4173/',{waitUntil:'domcontentloaded'});
   if(!response||!response.ok())throw new Error('Game page failed to load');
   await page.waitForTimeout(1000);
+  if(defaultTreeAssetRequests.length)throw new Error('Tree preview assets were requested without ?assetPreview=1');
   await page.waitForFunction(()=>window.__eldoriaWorldSprites&&window.__eldoriaWorldSprites.bonfireLoaded&&window.__eldoriaWorldSprites.oakLoaded&&window.__eldoriaWorldSprites.pineLoaded&&window.__eldoriaWorldSprites.bushLoaded&&window.__eldoriaWorldSprites.rockLoaded&&window.__eldoriaWorldSprites.flowerLoaded&&window.__eldoriaWorldSprites.housesLoaded&&window.__eldoriaWorldSprites.towerLoaded,null,{timeout:5000});
   const worldSpriteInfo=await page.evaluate(()=>({loaded:window.__eldoriaWorldSprites.bonfireLoaded,frame:window.__eldoriaWorldSprites.bonfireFrame,oakLoaded:window.__eldoriaWorldSprites.oakLoaded,pineLoaded:window.__eldoriaWorldSprites.pineLoaded,bushLoaded:window.__eldoriaWorldSprites.bushLoaded,rockLoaded:window.__eldoriaWorldSprites.rockLoaded,flowerLoaded:window.__eldoriaWorldSprites.flowerLoaded,housesLoaded:window.__eldoriaWorldSprites.housesLoaded,towerLoaded:window.__eldoriaWorldSprites.towerLoaded}));
   if(!worldSpriteInfo.loaded)throw new Error('Bonfire world sprite did not load');
@@ -61,7 +64,22 @@ const {chromium}=require('playwright');
   await spritePage.screenshot({path:'artifacts/sprite-lab.png'}).catch(()=>{});
   await spritePage.close();
 
+  const treePreviewPage=await browser.newPage(),treePreviewErrors=[];
+  treePreviewPage.on('pageerror',e=>treePreviewErrors.push(e.message));
+  treePreviewPage.on('console',m=>{if(m.type()==='error')treePreviewErrors.push(m.text())});
+  const treePreviewResponse=await treePreviewPage.goto('http://127.0.0.1:4173/?assetPreview=1',{waitUntil:'domcontentloaded'});
+  if(!treePreviewResponse||!treePreviewResponse.ok())throw new Error('Tree preview URL failed to load');
+  await treePreviewPage.waitForFunction(()=>window.ELDORIA_TREE_ASSET_PREVIEW&&window.ELDORIA_TREE_ASSET_PREVIEW.ready,null,{timeout:5000});
+  const treePreviewInfo=await treePreviewPage.evaluate(()=>{
+   const p=window.ELDORIA_TREE_ASSET_PREVIEW;
+   return {broadleafLoaded:p.broadleafLoaded,conifersLoaded:p.conifersLoaded,broadleaf:[p.broadleaf.naturalWidth,p.broadleaf.naturalHeight],conifers:[p.conifers.naturalWidth,p.conifers.naturalHeight]};
+  });
+  if(!treePreviewInfo.broadleafLoaded||treePreviewInfo.broadleaf[0]!==380||treePreviewInfo.broadleaf[1]!==128)throw new Error('Broadleaf preview atlas did not load at expected dimensions: '+JSON.stringify(treePreviewInfo));
+  if(!treePreviewInfo.conifersLoaded||treePreviewInfo.conifers[0]!==108||treePreviewInfo.conifers[1]!==103)throw new Error('Conifer preview atlas did not load at expected dimensions: '+JSON.stringify(treePreviewInfo));
+  if(treePreviewErrors.length)throw new Error(treePreviewErrors.join('\\n'));
+  await treePreviewPage.close();
+
   await page.screenshot({path:'artifacts/eldoria-smoke.png',fullPage:true}).catch(()=>{});
-  console.log('PASS: game loads in Chromium; Dev Console, QA URL preset and safe report work');
+  console.log('PASS: game loads; creator, Dev Console, safe report and opt-in tree texture preview work');
  }finally{await browser.close()}
 })().catch(e=>{console.error(e);process.exit(1)});
