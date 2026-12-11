@@ -1,0 +1,37 @@
+const {test}=require('node:test');
+const assert=require('node:assert/strict');
+const fs=require('node:fs');
+const path=require('node:path');
+const root=path.resolve(__dirname,'..');
+
+test('Stage 21 dungeon atmosphere is opt-in, theme-specific and visual-only',()=>{
+ const html=fs.readFileSync(path.join(root,'index.html'),'utf8');
+ const start=html.indexOf('function drawStage21DungeonAtmosphere(){');
+ const end=html.indexOf('function drawWeather()',start);
+ assert.ok(start>=0&&end>start,'Stage 21 atmosphere renderer must exist');
+ const renderer=html.slice(start,end);
+ assert.match(renderer,/window\.ELDORIA_DUNGEON_ATMOSPHERE_PREVIEW/);
+ assert.match(renderer,/z\.kind!=='dungeon'/,'effect must be restricted to dungeon scenes');
+ assert.match(renderer,/z\.arena\|\|z\.classTrial\|\|z\.rift/,'special arenas/trials/rifts must keep their existing presentation');
+ assert.match(renderer,/cave:\{wash:/);
+ assert.match(renderer,/crypt:\{wash:/);
+ assert.match(renderer,/lava:\{wash:/);
+ assert.match(renderer,/ctx\.createRadialGradient/,'edge haze must use a soft radial gradient');
+ assert.match(renderer,/for\(let i=0;i<count;i\+\+\)/,'ambient motes must be bounded');
+ assert.match(renderer,/Math\.sin|Math\.cos/,'ambient motion must be deterministic');
+ assert.doesNotMatch(renderer,/\b(?:random|Math\.random)\s*\(/,'rendering must not consume gameplay RNG');
+ assert.doesNotMatch(renderer,/\.(?:push|pop|splice|sort)\s*\(/,'renderer must not mutate gameplay arrays');
+ assert.doesNotMatch(renderer,/state\.(?:player|zone)\s*\.[A-Za-z_$\w]*\s*=/,'renderer must not change gameplay state');
+ const call=html.indexOf('drawStage21DungeonAtmosphere();');
+ const renderStart=html.indexOf('function render(){');
+ const renderEnd=html.indexOf('function buildMinimapBase',renderStart);
+ assert.ok(call>renderStart&&call<renderEnd,'atmosphere pass must be called from the main render loop');
+ assert.ok(html.indexOf('drawDepthAtmosphere();')<call&&call<html.indexOf('drawArenaOverlay();',call),'pass must sit after depth grading and before arena UI');
+ const loaderStart=html.indexOf('<script id="eldoria-dungeon-atmosphere-preview-loader">');
+ const loaderEnd=html.indexOf('</script>',loaderStart);
+ assert.ok(loaderStart>=0&&loaderEnd>loaderStart,'Stage 21 opt-in flag must exist');
+ const loader=html.slice(loaderStart,loaderEnd);
+ assert.match(loader,/params\.get\('dungeonAtmospherePreview'\)!=='1'/);
+ assert.match(loader,/window\.ELDORIA_DUNGEON_ATMOSPHERE_PREVIEW=\{enabled:true\}/);
+ assert.doesNotMatch(loader,/new Image|fetch\s*\(|XMLHttpRequest/,'code-only atmosphere must not request external assets');
+});

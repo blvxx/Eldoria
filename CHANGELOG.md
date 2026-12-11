@@ -114,3 +114,11 @@
 - The atlas is requested only with `?dungeonTreasurePreview=1`; the previous procedural renderers remain the fallback.
 - Added static regression coverage and Chromium draw-call checks for all dungeon themes and chest states.
 - Source asset author/license provenance still needs individual confirmation; this is a preview, not release clearance.
+
+
+## Stage 21 — opt-in dungeon atmosphere preview
+- Added a code-only Canvas atmosphere pass for cave, crypt and lava dungeon themes.
+- Introduced subtle theme tinting, soft edge haze and a bounded set of deterministic ambient motes; lava motes receive a short ember trail.
+- Enabled only with `?dungeonAtmospherePreview=1`; no new assets or network requests.
+- Arena, class-trial and rift scenes keep their existing presentation. World rendering and game state are untouched.
+- Added static regression tests and Chromium coverage for all four dungeons.

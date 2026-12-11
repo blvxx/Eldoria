@@ -15,3 +15,4 @@
 
 - [x] Добавлен regression test для реального клика по каждой расе в Chromium; предыдущие smoke tests не проверяли взаимодействие с экраном создания.
 | ASSET-005 | Авторство и индивидуальная лицензия Stage 20 (`Dungeon_Tiles.png`, `Furniture.png`) не подтверждены | Требует проверки до публичного/коммерческого релиза | Установить источник, автора и условия использования/атрибуции для обоих файлов |
+| VIS-021 | Stage 21 procedural dungeon atmosphere has not yet received owner-side visual review | Preview remains opt-in pending manual review of contrast, readability and frame cost in all four dungeons | Compare default/preview in cave, crypt, Dragon Lair and Ashen Vault; confirm HUD and combat readability |

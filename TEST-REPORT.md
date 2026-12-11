@@ -127,3 +127,10 @@
 - Ordinary game mode requested no Stage 20 atlas. Browser save → backup → reload → continue round-trip for format v4 passed.
 - [Stage 20 Chromium screenshots and smoke-test artifacts](https://github.com/blvxx/Eldoria/actions/runs/48872210347/artifacts/16566879100).
 - Owner-side visual review remains pending. Individual source/author/license provenance for `Dungeon_Tiles.png` and `Furniture.png` remains unverified; preview is not release-cleared.
+
+
+## Stage 21 — procedural dungeon atmosphere preview
+- Static coverage added for the opt-in flag, cave/crypt/lava palette mapping, deterministic particles, arena exclusions and no gameplay-state mutation.
+- Chromium coverage added to capture the actual Canvas theme-wash draw in Goblin Cave, Crypt, Dragon Lair and Ashen Vault.
+- The effect uses no additional image assets and should create no new network requests.
+- Final CI results and screenshot artifact will be appended after the Stage 21 branch workflow completes.

@@ -476,6 +476,55 @@ const {chromium}=require('playwright');
   if(dungeonTreasureErrors.length)throw new Error(dungeonTreasureErrors.join('\\n'));
   await dungeonTreasurePage.close();
 
+  
+  // Stage 21 — verify procedural atmosphere rendering in all four real dungeons.
+  const dungeonAtmospherePage=await browser.newPage(),dungeonAtmosphereErrors=[];
+  await dungeonAtmospherePage.addInitScript(()=>{
+   window.__stage21AtmosphereFills=[];
+   const original=CanvasRenderingContext2D.prototype.fillRect;
+   CanvasRenderingContext2D.prototype.fillRect=function(...args){
+    const value=String(this.fillStyle||'');
+    if(this.canvas&&this.canvas.id==='canvas'&&/27,\s*71,\s*68|48,\s*57,\s*102|105,\s*49,\s*28/.test(value)){
+     window.__stage21AtmosphereFills.push(value);
+    }
+    return original.apply(this,args);
+   };
+  });
+  dungeonAtmospherePage.on('pageerror',e=>dungeonAtmosphereErrors.push(e.message));
+  dungeonAtmospherePage.on('console',m=>{if(m.type()==='error')dungeonAtmosphereErrors.push(m.text())});
+  const dungeonAtmosphereResponse=await dungeonAtmospherePage.goto('http://127.0.0.1:4173/?dungeonAtmospherePreview=1',{waitUntil:'domcontentloaded'});
+  if(!dungeonAtmosphereResponse||!dungeonAtmosphereResponse.ok())throw new Error('Dungeon atmosphere preview URL failed to load');
+  const atmosphereFlag=await dungeonAtmospherePage.evaluate(()=>!!(window.ELDORIA_DUNGEON_ATMOSPHERE_PREVIEW&&window.ELDORIA_DUNGEON_ATMOSPHERE_PREVIEW.enabled));
+  if(!atmosphereFlag)throw new Error('Stage 21 opt-in atmosphere flag was not enabled');
+  await dungeonAtmospherePage.locator('#playerName').fill('Stage21 QA');
+  await dungeonAtmospherePage.locator('#startBtn').click();
+  await dungeonAtmospherePage.locator('#game').waitFor({state:'visible',timeout:5000});
+  await dungeonAtmospherePage.waitForTimeout(500);
+  if(await dungeonAtmospherePage.locator('#modal').evaluate(el=>el.classList.contains('open')))await dungeonAtmospherePage.keyboard.press('Escape');
+  const dungeonAtmosphereScenes=[
+   {id:'goblinCave',rgb:'27,71,68'},
+   {id:'crypt',rgb:'48,57,102'},
+   {id:'dragonLair',rgb:'105,49,28'},
+   {id:'ashenVault',rgb:'105,49,28'}
+  ];
+  for(const scene of dungeonAtmosphereScenes){
+   await dungeonAtmospherePage.evaluate(({id})=>{
+    enterDungeon(id,'normal');
+    state.dungeon.enemies=[];
+    state.player.x=state.dungeon.spawn.x;state.player.y=state.dungeon.spawn.y;
+    state.player.vx=0;state.player.vy=0;
+    snapCamera();
+    window.__stage21AtmosphereFills.length=0;
+   },scene);
+   await dungeonAtmospherePage.waitForTimeout(450);
+   const fills=await dungeonAtmospherePage.evaluate(()=>window.__stage21AtmosphereFills.slice());
+   if(!fills.some(value=>value.replace(/\s+/g,'').includes(scene.rgb)))throw new Error('Stage 21 '+scene.id+' did not draw its expected theme wash '+scene.rgb+': '+JSON.stringify(fills.slice(0,8)));
+   await dungeonAtmospherePage.screenshot({path:'artifacts/dungeon-atmosphere-'+scene.id+'.png',fullPage:true});
+   console.log('Stage 21 dungeon atmosphere:',JSON.stringify({id:scene.id,palette:scene.rgb,draws:fills.length}));
+  }
+  if(dungeonAtmosphereErrors.length)throw new Error(dungeonAtmosphereErrors.join('\n'));
+  await dungeonAtmospherePage.close();
+
   await page.screenshot({path:'artifacts/eldoria-smoke.png',fullPage:true}).catch(()=>{});
   console.log('PASS: game loads; creator, Dev Console, safe report and opt-in tree texture preview work');
  }finally{await browser.close()}
