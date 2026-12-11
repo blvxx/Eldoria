@@ -17,3 +17,6 @@ If the image fails to load, the game keeps its existing procedural tree renderer
 
 
 `pine.png` is a 48×80 crop from `World_Textures/Nature/Trees/Model_02/Size_03.png` (top-middle cell, green conifer). It is used by trees with `kind === 'pine'`; if it fails to load, the procedural pine renderer remains available.
+
+
+`bush.png` is a 24×24 crop from the first shrub cell in `World_Textures/Nature/Grass/Vegetation.png`. Non-reed bushes use it; berry overlays are still drawn by the game. If the image fails to load, the original procedural bush renderer is used.
