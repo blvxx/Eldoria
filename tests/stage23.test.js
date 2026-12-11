@@ -65,6 +65,6 @@ test('Stage 23 rendering remains visual-only and does not add game entities or s
  const region=sourceBetween('function drawCastShadow(x,y,width,height,alpha=0.14){','function glowC(')+
   sourceBetween('function drawParallaxFog(cx,cy){','function drawDepthAtmosphere(){')+
   sourceBetween('function drawDepthAtmosphere(){','// Stage 21 — opt-in, theme-specific dungeon atmosphere; screen-space only.');
- assert.doesNotMatch(region,/state\.(?:player|zone|world|dungeon)\s*\.[A-Za-z_$][\w$]*\s*=/);
+  assert.doesNotMatch(region,/state\.(?:player|zone|world|dungeon)\s*\.[A-Za-z_$][\w$]*\s*=(?!=)/,'render-only helpers must not assign to gameplay state');
  assert.doesNotMatch(region,/PERSIST|localStorage|saveGame|loadFromSave/);
 });
