@@ -20,3 +20,8 @@ If the image fails to load, the game keeps its existing procedural tree renderer
 
 
 `bush.png` is a 24×24 crop from the first shrub cell in `World_Textures/Nature/Grass/Vegetation.png`. Non-reed bushes use it; berry overlays are still drawn by the game. If the image fails to load, the original procedural bush renderer is used.
+
+
+`rocks.png` is a 64×48 two-variant atlas from `World_Textures/Nature/Rocks/Rocks.png`. Each 32×48 cell contains a boulder: brown on the left and grey on the right. Dark-zone rocks use the grey variant; ordinary rocks use the brown variant. If the atlas fails to load, the original procedural rock renderer remains available.
+
+`pink-flower.png` is a 16×32 crop from `World_Textures/Nature/Grass/Vegetation.png`. It is used for the existing pink flower color (`#e8a0bf`); other flower colors retain their original rendering. If the sprite fails to load, all flowers continue to use the original procedural renderer.

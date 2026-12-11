@@ -55,3 +55,18 @@ test('bushes use the pixel-art vegetation sprite with a procedural fallback', ()
   assert.match(html, /bushSprite\.naturalWidth===24&&bushSprite\.naturalHeight===24/);
   assert.match(html, /get bushLoaded/);
 });
+
+test('rocks use brown and grey pixel-art variants with a procedural fallback', () => {
+  assert.match(html, /rocks\.src = 'assets\/textures\/nature\/rocks\.png'/);
+  assert.match(html, /image\.naturalWidth!==64\|\|image\.naturalHeight!==48/);
+  assert.match(html, /const sx=o\.dark\?32:0/);
+  assert.match(html, /if\(drawRockSprite\(o\)\) return/);
+  assert.match(html, /get rockLoaded/);
+});
+
+test('pink flowers use a pixel-art sprite while other colors keep the original renderer', () => {
+  assert.match(html, /pinkFlower\.src = 'assets\/textures\/nature\/pink-flower\.png'/);
+  assert.match(html, /image\.naturalWidth!==16\|\|image\.naturalHeight!==32/);
+  assert.match(html, /f\.c\.toLowerCase\(\)==='#e8a0bf'&&drawFlowerSprite\(f\)/);
+  assert.match(html, /get flowerLoaded/);
+});

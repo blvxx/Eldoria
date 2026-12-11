@@ -2677,8 +2677,30 @@ function drawTree(t){
   }
   ctx.restore();
 }
+function drawRockSprite(o){
+  const image=eldoriaWorldSpriteAssets.rocks;
+  if(!image.complete||image.naturalWidth!==64||image.naturalHeight!==48) return false;
+  const scale=Math.max(0.65,Math.min(1.25,o.r/18));
+  const width=Math.round(32*scale),height=Math.round(48*scale);
+  const sx=o.dark?32:0;
+  const smoothing=ctx.imageSmoothingEnabled;
+  ctx.save(); ctx.imageSmoothingEnabled=false;
+  ctx.drawImage(image,sx,0,32,48,Math.round(o.x-width/2),Math.round(o.y-height),width,height);
+  ctx.restore(); ctx.imageSmoothingEnabled=smoothing;
+  return true;
+}
+function drawFlowerSprite(f){
+  const image=eldoriaWorldSpriteAssets.pinkFlower;
+  if(!image.complete||image.naturalWidth!==16||image.naturalHeight!==32) return false;
+  const smoothing=ctx.imageSmoothingEnabled;
+  ctx.save(); ctx.imageSmoothingEnabled=false;
+  ctx.drawImage(image,0,0,16,32,Math.round(f.x-5),Math.round(f.y-21),10,20);
+  ctx.restore(); ctx.imageSmoothingEnabled=smoothing;
+  return true;
+}
 function drawRock(o){
   shadow(o.x,o.y+2,o.r*1.1,o.r*0.4);
+  if(drawRockSprite(o)) return;
   const rockBase=o.dark?'#5d5d5d':'#808b96';
   fillDepthPoly(o.pts.map(([px,py])=>[o.x+px*o.r,o.y-o.r*0.6+py*o.r*0.8]),rockBase);
   if(graphicsQualityLevel()>0&&!FL){
@@ -3940,7 +3962,17 @@ const eldoriaWorldSpriteAssets = (() => {
   bush.src = 'assets/textures/nature/bush.png';
   bush.onload = () => console.debug('[DEBUG] World sprite loaded: bush');
   bush.onerror = () => console.warn('[DEBUG] World sprite unavailable: bush; keeping procedural bush renderer');
-  return { bonfire, oakVariants, pine, bush };
+  const rocks = new Image();
+  rocks.decoding = 'async';
+  rocks.src = 'assets/textures/nature/rocks.png';
+  rocks.onload = () => console.debug('[DEBUG] World sprite loaded: rocks');
+  rocks.onerror = () => console.warn('[DEBUG] World sprite unavailable: rocks; keeping procedural rock renderer');
+  const pinkFlower = new Image();
+  pinkFlower.decoding = 'async';
+  pinkFlower.src = 'assets/textures/nature/pink-flower.png';
+  pinkFlower.onload = () => console.debug('[DEBUG] World sprite loaded: pink flower');
+  pinkFlower.onerror = () => console.warn('[DEBUG] World sprite unavailable: pink flower; keeping procedural flower renderer');
+  return { bonfire, oakVariants, pine, bush, rocks, pinkFlower };
 })();
 
 function drawBonfireSprite(x,y,scale=1){
@@ -3963,7 +3995,9 @@ window.__eldoriaWorldSprites = {
   get bonfireFrame(){ return Math.floor((state.time||0)*10)%4; },
   get oakLoaded(){ const image=eldoriaWorldSpriteAssets.oakVariants; return image.complete&&image.naturalWidth===104&&image.naturalHeight===192; },
   get pineLoaded(){ const image=eldoriaWorldSpriteAssets.pine; return image.complete&&image.naturalWidth===48&&image.naturalHeight===80; },
-  get bushLoaded(){ const image=eldoriaWorldSpriteAssets.bush; return image.complete&&image.naturalWidth===24&&image.naturalHeight===24; }
+  get bushLoaded(){ const image=eldoriaWorldSpriteAssets.bush; return image.complete&&image.naturalWidth===24&&image.naturalHeight===24; },
+  get rockLoaded(){ const image=eldoriaWorldSpriteAssets.rocks; return image.complete&&image.naturalWidth===64&&image.naturalHeight===48; },
+  get flowerLoaded(){ const image=eldoriaWorldSpriteAssets.pinkFlower; return image.complete&&image.naturalWidth===16&&image.naturalHeight===32; }
 };
 
 function drawCampSite(c){
@@ -6219,7 +6253,12 @@ function drawGroundWorld(z,cx,cy){
     }
   }
   const vis=(x,y)=>x>cx-60&&x<cx+W+60&&y>cy-60&&y<cy+H+80;
-  for(const f of z.flowers) if(vis(f.x,f.y)){ ctx.fillStyle='#2e7d32'; ctx.fillRect(f.x-0.5,f.y-4,1,4); ctx.fillStyle=f.c; ctx.beginPath(); ctx.arc(f.x,f.y-5,2.2,0,TAU); ctx.fill(); }
+  for(const f of z.flowers) if(vis(f.x,f.y)){
+    // Розовые цветы получают пиксельный спрайт; остальные цветовые варианты сохраняют прежнюю отрисовку.
+    if(f.c.toLowerCase()==='#e8a0bf'&&drawFlowerSprite(f)) continue;
+    ctx.fillStyle='#2e7d32'; ctx.fillRect(f.x-0.5,f.y-4,1,4);
+    ctx.fillStyle=f.c; ctx.beginPath(); ctx.arc(f.x,f.y-5,2.2,0,TAU); ctx.fill();
+  }
   for(const g of z.glows||[]) if(vis(g.x,g.y)){ fillRR(g.x-1.5,g.y-7,3,7,1,'#d5d8dc'); glowC(g.x,g.y-8,3.5+Math.sin(state.time*2+g.x)*0.6,g.c,isNightish()?12:4); }
   for(const d of z.docks||[]) if(vis(d.x,d.y)) drawDock(d);
   for(const s of z.fishSpots||[]) if(vis(s.wx,s.wy)) drawFishSpot(s);
