@@ -6524,7 +6524,7 @@ function drawStage18DungeonWallProps(z,cx,cy){
         ctx.restore();
       }
     }
-    const rackWanted=i===1||(i>1&&i<rooms.length-1&&stage18DungeonPropHash(room,41)<0.22);
+    const rackWanted=i===0||i===1||(i>1&&i<rooms.length-1&&stage18DungeonPropHash(room,41)<0.22);
     if(rackWanted){
       const rackCol=findWallColumn(room,wallRow,53,bannerCol);
       if(rackCol>=0){
