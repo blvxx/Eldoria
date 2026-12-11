@@ -49,3 +49,9 @@ test('regular oak trees use the pixel-art sprite with a procedural fallback', ()
   assert.match(html, /image\.naturalWidth!==48\|\|image\.naturalHeight!==80/);
   assert.match(html, /get pineLoaded/);
 });
+
+test('bushes use the pixel-art vegetation sprite with a procedural fallback', () => {
+  assert.match(html, /bush\.src = 'assets\/textures\/nature\/bush\.png'/);
+  assert.match(html, /bushSprite\.naturalWidth===24&&bushSprite\.naturalHeight===24/);
+  assert.match(html, /get bushLoaded/);
+});
