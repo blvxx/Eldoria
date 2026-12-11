@@ -2617,6 +2617,38 @@ function drawTreeSprite(t){
   ctx.imageSmoothingEnabled=smoothing;
   return true;
 }
+// Stage 15 — opt-in tree atlas preview. Returns false to preserve the existing renderer.
+function drawTreeAssetPreview(t,sway,hidesActor){
+  const preview=window.ELDORIA_TREE_ASSET_PREVIEW;
+  if(!preview||!preview.enabled) return false;
+  let img=null,src=null,factor=0.78;
+  const variant=Math.abs(Math.floor(t.seed||0))%2;
+  if(t.kind==='oak'){
+    img=preview.broadleaf;
+    // Atlas columns: green, gold, autumn-red, autumn-ochre, dead.
+    src=t.autumn?(variant?[228,0,73,126]:[152,0,73,126]):(variant?[76,0,73,126]:[0,0,73,126]);
+  }else if(t.kind==='pine'){
+    img=preview.conifers;
+    // Blue-green is reserved for dark zones; the brighter sprite is used elsewhere.
+    src=t.dark?[0,0,54,103]:[54,0,54,103];
+    factor=0.94;
+  }else if(t.kind==='dead'){
+    img=preview.broadleaf;
+    src=[304,0,69,126];
+  }else{
+    // Willow and swamp-specific silhouettes keep their existing hand-drawn renderer.
+    return false;
+  }
+  // An unavailable or still-loading texture must never hide the procedural fallback.
+  if(!img||!img.complete||!img.naturalWidth) return false;
+  const [sx,sy,sw,sh]=src,scale=(t.s||1)*factor,dw=sw*scale,dh=sh*scale;
+  ctx.save();
+  if(hidesActor) ctx.globalAlpha*=0.34;
+  ctx.imageSmoothingEnabled=false;
+  ctx.drawImage(img,sx,sy,sw,sh,t.x-dw/2+sway*0.22,t.y-dh,dw,dh);
+  ctx.restore();
+  return true;
+}
 function drawTree(t){
   const x=t.x,y=t.y,s=t.s,sw=Math.sin(state.time*1.3+t.seed)*1.5*s;
   drawCastShadow(x,y+1,42*s,72*s,0.16);
@@ -2626,6 +2658,7 @@ function drawTree(t){
   const actors=[state.player,...(state.zone?.npcs||[]),...(state.zone?.enemies||[]),...(state.allies||[])];
   const hidesActor=actors.some(a=>a&&!a.dead&&a.alive!==false&&a.x!=null&&a.y!=null&&
     Math.abs(a.x-x)<39*s&&a.y<y+3*s&&a.y>y-104*s);
+  if(drawTreeAssetPreview(t,sw,hidesActor)) return;
   ctx.save();
   if(hidesActor) ctx.globalAlpha*=0.34;
   // Дубы используют варианты атласа по сезону; сухие деревья используют отдельный силуэт.
@@ -9555,6 +9588,39 @@ window.addEventListener('load',()=>{
   if(params.has('debug')||['creator','appearance'].includes(qaMode))open();
   if(qaMode&&!['creator','appearance'].includes(qaMode))add('warn',['Неизвестный QA preset:',qaMode,'Доступно: creator, appearance']);
   if(qaMode==='appearance')add('info',['QA preset appearance: выполнены безопасные проверки DOM/Canvas без изменения персонажа или сохранений.']);
+})();
+</script>
+
+
+<script id="eldoria-tree-asset-preview-loader">
+// Stage 15 preview is opt-in; regular game sessions do not request these textures.
+(function(){
+  const params=new URLSearchParams(location.search);
+  if(params.get('assetPreview')!=='1') return;
+  const load=(path)=>new Promise(resolve=>{
+    const img=new Image();
+    img.decoding='async';
+    img.addEventListener('load',()=>resolve({image:img,loaded:true}),{once:true});
+    img.addEventListener('error',()=>resolve({image:img,loaded:false}),{once:true});
+    img.src=new URL(path,document.baseURI).href;
+  });
+  const preview={enabled:true,broadleaf:null,conifers:null,ready:false,broadleafLoaded:false,conifersLoaded:false};
+  window.ELDORIA_TREE_ASSET_PREVIEW=preview;
+  Promise.all([
+    load('assets/textures/tree-preview/broadleaf-atlas.webp'),
+    load('assets/textures/tree-preview/conifers-atlas.webp')
+  ]).then(([broadleaf,conifers])=>{
+    preview.broadleaf=broadleaf.image;
+    preview.conifers=conifers.image;
+    preview.broadleafLoaded=broadleaf.loaded;
+    preview.conifersLoaded=conifers.loaded;
+    preview.ready=true;
+    if(!broadleaf.loaded||!conifers.loaded){
+      console.warn('[Stage 15] One or more preview atlases failed to load; the procedural tree renderer remains active.');
+      return;
+    }
+    console.info('[Stage 15] Tree atlas preview ready.');
+  });
 })();
 </script>
 

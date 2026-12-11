@@ -68,3 +68,12 @@ npm run context -- saveGame makeSaveSnapshot loadFromSave --out .ai-context.md
 
 ### Исправление выбора расы
 Выбор расы обрабатывается делегированным обработчиком на `#raceGrid` в capture-фазе. Это сохраняет работу выбора для всех рас, включая кнопки, созданные редактором динамически, и не зависит от обработчиков предпросмотра. После выбора обновляются активная кнопка, описание, внешний вид и доступность старта после ввода имени.
+
+
+### Stage 15 — предпросмотр текстур деревьев
+Для проверки новых атласов открой игру с параметром `?assetPreview=1` (например, `http://127.0.0.1:4173/?assetPreview=1`). В обычном режиме атласы не загружаются. Если картинка недоступна, игра использует прежнюю отрисовку деревьев. Ивы и болотные силуэты не заменяются.
+
+`assets/textures/tree-preview/README.md` содержит состав атласов и замечание по проверке лицензии исходного архива.
+
+
+The CI browser smoke test also starts a new game with the preview enabled, verifies that tree atlas images are actually drawn by the Canvas renderer, and attaches `tree-texture-preview-world.png` as a workflow artifact.

@@ -47,3 +47,13 @@
 - Chromium smoke test кликает каждую доступную кнопку расы и проверяет, что выбранная кнопка получает `.active`.
 - После ввода имени тест проверяет, что «Начать приключение» становится доступной.
 - Добавлен единый delegated capture handler для выбора расы; он обновляет выбранную расу и предпросмотр.
+
+
+## Stage 15 — opt-in tree texture preview (2026-12-11)
+- Tested head: `76a6e2480dc3f4233d5b0606d9fd31fa78da22a2`.
+- GitHub Actions push run: https://github.com/blvxx/Eldoria/actions/runs/48835802350 — Static checks and Browser smoke test passed.
+- GitHub Actions PR run: https://github.com/blvxx/Eldoria/actions/runs/48835812967 — Static checks and Browser smoke test passed.
+- Chromium confirms that the preview atlases load at the expected dimensions, that the default game does not request them, and that both oak and conifer sprites are drawn inside the visible forest area. The scene selector requires at least one unobstructed oak canopy and one unobstructed conifer.
+- The browser workflow also passed the real save → backup → reload → continue round-trip for save format v4.
+- The workflow artifact contains `tree-texture-preview-world.png` for visual review.
+- Not yet complete: owner-side manual review of the preview in a normal browser and verification of the individual source/author/license for the supplied texture assets. Preview therefore remains opt-in and PR #6 remains draft.
