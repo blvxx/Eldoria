@@ -98,3 +98,13 @@
 - The real browser save → backup → reload → continue round-trip for format v4 passed.
 - [Final Chromium screenshots](https://github.com/blvxx/Eldoria/actions/runs/48867700300/artifacts/16565018577).
 - Owner-side visual review remains pending. Per-file author/license provenance for `Esoteric.png` is unverified; preview remains opt-in.
+
+
+### Stage 19 — final run on current preview head
+- Verified source head: `a92a5e2dcf6b3d752fa54aee9517cd70e6004a36`; final report-only commit: `cde7884658ffe3c84cedfe6f31c337665fbf5caf`.
+- Push workflow #153: Static checks and Browser smoke test passed — https://github.com/blvxx/Eldoria/actions/runs/48868197912.
+- PR workflow #154: both jobs passed — https://github.com/blvxx/Eldoria/actions/runs/48868210564.
+- Static suite: 47/47 passed, 0 failures; code index synchronization passed.
+- Chromium draw counts: Goblin Cave 7 shelves / 14 floor props; Crypt 14 / 28; Dragon Lair 14 / 56; Ashen Vault 7 / 42.
+- Save v4 browser round-trip passed.
+- [Latest Chromium screenshots](https://github.com/blvxx/Eldoria/actions/runs/48868210564/artifacts/16565717117).
