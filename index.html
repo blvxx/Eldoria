@@ -2730,9 +2730,56 @@ function drawBush(b){
   if(b.berries) for(let i=0;i<4;i++) fillC(b.x-8+i*5,b.y-10+(i%2)*5,1.8,'#c0392b');
 }
 const isNightish = ()=>{ const ph=state.timeOfDay/DAY_LEN*TAU; return Math.cos(ph)<0.1; };
+function drawHouseSpriteOverlays(h){
+  const {x,y,w}=h, hh=h.h, rh=h.roofH||74, base=y+hh;
+  if(h.chimney){
+    const cx=x+w*.68, cy=y-rh*.62-14;
+    fillDepthPoly([[cx+14,cy+4],[cx+19,cy+1],[cx+19,cy+32],[cx+14,cy+34]],'#4d5556');
+    fillDepthRect(cx,cy,14,34,'#7b7d7d'); fillDepthRect(cx-2,cy-3,19,6,'#535d5e',1);
+    ctx.strokeStyle='rgba(255,255,255,.25)'; ctx.lineWidth=1; P(); ctx.moveTo(cx+3,cy+5); ctx.lineTo(cx+3,cy+27); ctx.stroke();
+  }
+  if(h.sign){
+    const sx=x+w/2-17, sy=base-68;
+    ctx.strokeStyle=C('#4e342e'); ctx.lineWidth=3; P(); ctx.moveTo(sx+17,sy-7); ctx.lineTo(sx+17,sy+2); ctx.stroke();
+    fillDepthRect(sx,sy,34,22,'#8d6e63',3); ctx.strokeStyle=C('#4e342e'); ctx.lineWidth=1.4; rrp(ctx,sx,sy,34,22,3); ctx.stroke();
+    ctx.font='14px serif'; ctx.textAlign='center'; ctx.textBaseline='middle'; ctx.fillStyle='#fff'; ctx.fillText(h.sign,sx+17,sy+11);
+  }
+  if(h.forge){
+    const fx=x+w+22, fy=base-7;
+    fillDepthRect(fx-18,fy-29,36,28,'#616a6b',4); fillDepthRect(fx-11,fy-21,22,12,'#252b2c',2);
+    glowC(fx,fy-15,5+Math.sin(state.time*8)*1.2,'#e67e22',20);
+    fillDepthRect(fx-17,fy+4,34,8,'#424949',2); fillDepthRect(fx-7,fy+12,14,8,'#343a3b',2);
+  }
+}
+function drawHouseSprite(h){
+  const image=eldoriaWorldSpriteAssets.houses;
+  if(!image.complete||image.naturalWidth!==192||image.naturalHeight!==96||h.stilts) return false;
+  const style=Math.max(0,Math.min(2,Number(h.spriteStyle)||0));
+  const scale=Math.max(.9,Math.min(1.22,(h.w||150)/140));
+  const width=64*scale,height=96*scale;
+  const x=h.x+h.w/2-width/2, y=h.y+h.h-height+10*scale;
+  const smoothing=ctx.imageSmoothingEnabled;
+  ctx.save(); ctx.imageSmoothingEnabled=false;
+  ctx.drawImage(image,style*64,0,64,96,Math.round(x),Math.round(y),Math.round(width),Math.round(height));
+  ctx.restore(); ctx.imageSmoothingEnabled=smoothing;
+  drawHouseSpriteOverlays(h);
+  return true;
+}
+function drawTowerSprite(t){
+  const image=eldoriaWorldSpriteAssets.tower;
+  if(!image.complete||image.naturalWidth!==64||image.naturalHeight!==128) return false;
+  const scale=1.6,width=64*scale,height=128*scale;
+  const x=t.x+t.w/2-width/2, y=t.y+t.h-height+13*scale;
+  const smoothing=ctx.imageSmoothingEnabled;
+  ctx.save(); ctx.imageSmoothingEnabled=false;
+  ctx.drawImage(image,0,0,64,128,Math.round(x),Math.round(y),Math.round(width),Math.round(height));
+  ctx.restore(); ctx.imageSmoothingEnabled=smoothing;
+  return true;
+}
 function drawHouse(h){
   const {x,y,w}=h, hh=h.h, night=isNightish(), rh=h.roofH||74, roof=h.roof||'#8e3b2e', wall=h.wall||'#cdb891';
   const ridge=x+w/2, base=y+hh;
+  if(!h.stilts&&drawHouseSprite(h)) return;
   drawCastShadow(x+w*.56,base+3,w*.92,hh+rh+18,.22);
   shadow(x+w*.52,base+2,w*.56,12,.28);
   // Фундамент и правая боковая плоскость создают объём строения.
@@ -2813,6 +2860,7 @@ function drawHouse(h){
   }
 }
 function drawTower(t){
+  if(drawTowerSprite(t)) return;
   const {x,y,w,h}=t, top=y-110;
   drawCastShadow(x+w*0.5,y+h,w*0.62,h+110,0.16);
   ctx.fillStyle='rgba(0,0,0,0.25)'; ctx.fillRect(x+6,y+h-4,w,10);
@@ -3303,10 +3351,10 @@ function genWorld(){
   const add=o=>{ z.solids.push(o); gridAdd(z.grid,o); };
   // Деревня Вереск
   const houses=[
-    {draw:'house',x:470,y:930,w:170,h:110,roof:'#8e3b2e',wall:'#d9c29a',sign:'📜',chimney:true},
-    {draw:'house',x:910,y:930,w:170,h:110,roof:'#4a4a4a',wall:'#a1887f',sign:'⚒️',forge:true,chimney:true},
-    {draw:'house',x:470,y:1350,w:150,h:100,roof:'#1e6f5c',wall:'#cdb891',sign:'⚗️',chimney:true},
-    {draw:'house',x:910,y:1340,w:170,h:110,roof:'#2e5c9e',wall:'#ecf0f1',sign:'✚',roofH:90}
+    {draw:'house',x:470,y:930,w:170,h:110,roof:'#8e3b2e',wall:'#d9c29a',sign:'📜',chimney:true,spriteStyle:0},
+    {draw:'house',x:910,y:930,w:170,h:110,roof:'#4a4a4a',wall:'#a1887f',sign:'⚒️',forge:true,chimney:true,spriteStyle:1},
+    {draw:'house',x:470,y:1350,w:150,h:100,roof:'#1e6f5c',wall:'#cdb891',sign:'⚗️',chimney:true,spriteStyle:2},
+    {draw:'house',x:910,y:1340,w:170,h:110,roof:'#2e5c9e',wall:'#ecf0f1',sign:'✚',roofH:90,spriteStyle:0}
   ];
   for(const h of houses){ h.sortY=h.y+h.h; h.village=true; add(h); if(h.chimney) z.chimneys.push({x:h.x+h.w*0.68+7,y:h.y-(h.roofH||74)*0.62-16}); }
   add({draw:'tower',x:1185,y:1370,w:56,h:56,sortY:1426,relocatedFrom:'village-east-gate'});
@@ -3317,7 +3365,7 @@ function genWorld(){
   z.torchesBase=[[440,1080],[1120,1080],[440,1500],[1120,1500],[780,920],[780,1515],[600,1250],[960,1250]].map(([x,y])=>({x,y}));
   z.torchesExtra=[{x:700,y:1000,minLvl:2},{x:860,y:1000,minLvl:2},{x:520,y:1190,minLvl:2},{x:1040,y:1190,minLvl:2},{x:600,y:1515,minLvl:3},{x:960,y:1515,minLvl:3},{x:330,y:1180,minLvl:3},{x:1200,y:1180,minLvl:3}];
   // Таверна у восточных ворот (уровень 4)
-  z.solidsExtra=[{draw:'house',x:1190,y:1010,w:150,h:100,roof:'#7e5109',wall:'#d7b98e',sign:'🍺',chimney:true,village:true,sortY:1110,minLvl:4}];
+  z.solidsExtra=[{draw:'house',x:1190,y:1010,w:150,h:100,roof:'#7e5109',wall:'#d7b98e',sign:'🍺',chimney:true,village:true,spriteStyle:1,sortY:1110,minLvl:4}];
   z.vdecorAll=[
     {type:'flowerbed',x:700,y:1085,minLvl:2},{type:'flowerbed',x:860,y:1085,minLvl:2},{type:'flowerbed',x:680,y:1425,minLvl:2},{type:'flowerbed',x:880,y:1405,minLvl:2},
     {type:'bench',x:630,y:1300,minLvl:2},{type:'bench',x:935,y:1300,minLvl:2},
@@ -3326,7 +3374,7 @@ function genWorld(){
   ];
   buildFence(z);
   // Рыбацкая хижина, арена, тракт в топи
-  add({draw:'house',x:1550,y:1270,w:100,h:74,roof:'#5d6d7e',wall:'#a6acaf',sign:'🎣',roofH:56,sortY:1344});
+  add({draw:'house',x:1550,y:1270,w:100,h:74,roof:'#5d6d7e',wall:'#a6acaf',sign:'🎣',roofH:56,spriteStyle:2,sortY:1344});
   z.docks.push({x:1690,y:1398,len:100});
   add({draw:'arena',x:1240,y:1430,w:170,h:110,sortY:1540});
   z.exits.push({x:780,y:2470,to:'swamp',toX:1856,toY:190,name:'Тракт в Гнилые топи',lvl:12});
@@ -3972,7 +4020,17 @@ const eldoriaWorldSpriteAssets = (() => {
   pinkFlower.src = 'assets/textures/nature/pink-flower.png';
   pinkFlower.onload = () => console.debug('[DEBUG] World sprite loaded: pink flower');
   pinkFlower.onerror = () => console.warn('[DEBUG] World sprite unavailable: pink flower; keeping procedural flower renderer');
-  return { bonfire, oakVariants, pine, bush, rocks, pinkFlower };
+  const houses = new Image();
+  houses.decoding = 'async';
+  houses.src = 'assets/textures/buildings/houses-atlas.png';
+  houses.onload = () => console.debug('[DEBUG] World sprite loaded: village houses');
+  houses.onerror = () => console.warn('[DEBUG] World sprite unavailable: houses; keeping procedural building renderer');
+  const tower = new Image();
+  tower.decoding = 'async';
+  tower.src = 'assets/textures/buildings/tower.png';
+  tower.onload = () => console.debug('[DEBUG] World sprite loaded: tower');
+  tower.onerror = () => console.warn('[DEBUG] World sprite unavailable: tower; keeping procedural building renderer');
+  return { bonfire, oakVariants, pine, bush, rocks, pinkFlower, houses, tower };
 })();
 
 function drawBonfireSprite(x,y,scale=1){
@@ -3997,7 +4055,9 @@ window.__eldoriaWorldSprites = {
   get pineLoaded(){ const image=eldoriaWorldSpriteAssets.pine; return image.complete&&image.naturalWidth===48&&image.naturalHeight===80; },
   get bushLoaded(){ const image=eldoriaWorldSpriteAssets.bush; return image.complete&&image.naturalWidth===24&&image.naturalHeight===24; },
   get rockLoaded(){ const image=eldoriaWorldSpriteAssets.rocks; return image.complete&&image.naturalWidth===64&&image.naturalHeight===48; },
-  get flowerLoaded(){ const image=eldoriaWorldSpriteAssets.pinkFlower; return image.complete&&image.naturalWidth===16&&image.naturalHeight===32; }
+  get flowerLoaded(){ const image=eldoriaWorldSpriteAssets.pinkFlower; return image.complete&&image.naturalWidth===16&&image.naturalHeight===32; },
+  get housesLoaded(){ const image=eldoriaWorldSpriteAssets.houses; return image.complete&&image.naturalWidth===192&&image.naturalHeight===96; },
+  get towerLoaded(){ const image=eldoriaWorldSpriteAssets.tower; return image.complete&&image.naturalWidth===64&&image.naturalHeight===128; }
 };
 
 function drawCampSite(c){

@@ -70,3 +70,19 @@ test('pink flowers use a pixel-art sprite while other colors keep the original r
   assert.match(html, /f\.c\.toLowerCase\(\)==='#e8a0bf'&&drawFlowerSprite\(f\)/);
   assert.match(html, /get flowerLoaded/);
 });
+
+test('main village houses use the three-variant building atlas and keep a procedural fallback', () => {
+  assert.match(html, /houses\.src = 'assets\/textures\/buildings\/houses-atlas\.png'/);
+  assert.match(html, /image\.naturalWidth!==192\|\|image\.naturalHeight!==96\|\|h\.stilts/);
+  assert.match(html, /ctx\.drawImage\(image,style\*64,0,64,96/);
+  assert.match(html, /if\(!h\.stilts&&drawHouseSprite\(h\)\) return/);
+  assert.match(html, /spriteStyle:0/);
+  assert.match(html, /get housesLoaded/);
+});
+
+test('tower uses a dedicated pixel-art sprite with the original procedural fallback', () => {
+  assert.match(html, /tower\.src = 'assets\/textures\/buildings\/tower\.png'/);
+  assert.match(html, /image\.naturalWidth!==64\|\|image\.naturalHeight!==128/);
+  assert.match(html, /if\(drawTowerSprite\(t\)\) return/);
+  assert.match(html, /get towerLoaded/);
+});

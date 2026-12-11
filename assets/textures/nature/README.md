@@ -25,3 +25,10 @@ If the image fails to load, the game keeps its existing procedural tree renderer
 `rocks.png` is a 64×48 two-variant atlas from `World_Textures/Nature/Rocks/Rocks.png`. Each 32×48 cell contains a boulder: brown on the left and grey on the right. Dark-zone rocks use the grey variant; ordinary rocks use the brown variant. If the atlas fails to load, the original procedural rock renderer remains available.
 
 `pink-flower.png` is a 16×32 crop from `World_Textures/Nature/Grass/Vegetation.png`. It is used for the existing pink flower color (`#e8a0bf`); other flower colors retain their original rendering. If the sprite fails to load, all flowers continue to use the original procedural renderer.
+
+
+## Постройки
+
+- `buildings/houses-atlas.png` — атлас 192×96 из трёх уменьшенных до 64×96 вариантов `Buildings/Blue Buildings/House1.png`, `House2.png` и `House3.png`. Используется для четырёх основных зданий деревни Вереск, таверны и рыбацкой хижины. Вывески, дымоходы и кузнечная пристройка остаются игровыми оверлеями.
+- `buildings/tower.png` — спрайт 64×128 из `Buildings/Blue Buildings/Tower.png`, используется для башни у восточных ворот.
+- Болотно-деревянные дома на сваях намеренно остаются процедурными: готовые синие каменные/деревянные здания не соответствуют их форме. Все процедурные варианты сохранены как fallback при ошибке загрузки ассетов.
