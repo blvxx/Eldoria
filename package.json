@@ -10,7 +10,8 @@
     "index": "node scripts/index-code.js",
     "slice": "node scripts/slice.js",
     "patch": "node scripts/apply-patch.js",
-    "test:save-browser": "node tests/save-roundtrip.browser.cjs"
+    "test:save-browser": "node tests/save-roundtrip.browser.cjs",
+    "context": "node scripts/collect-context.js"
   },
   "devDependencies": {
     "playwright": "^1.57.0"
