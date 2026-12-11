@@ -1,17 +1,7 @@
 {
-  "name": "eldoria-browser-rpg",
-  "version": "1.5.4",
-  "private": true,
-  "description": "Однофайловая браузерная Action RPG Королевство Эльдория",
-  "scripts": {
-    "test": "node --test tests/*.test.js",
-    "serve": "node scripts/dev-server.js",
-    "test:browser": "node tests/browser.smoke.cjs"
-  },
-  "devDependencies": {
-    "playwright": "^1.57.0"
-  },
-  "engines": {
-    "node": ">=18"
-  }
+  "name":"eldoria-browser-rpg","version":"1.5.4","private":true,
+  "description":"Однофайловая браузерная Action RPG Королевство Эльдория",
+  "scripts":{"test":"node --test tests/*.test.js","serve":"node scripts/dev-server.js","test:browser":"node tests/browser.smoke.cjs","index":"node scripts/index-code.js","slice":"node scripts/slice.js","patch":"node scripts/apply-patch.js"},
+  "devDependencies":{"playwright":"^1.57.0"},
+  "engines":{"node":">=18"}
 }
