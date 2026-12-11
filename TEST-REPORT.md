@@ -116,3 +116,14 @@
 - Chromium smoke test проверяет отсутствие сетевого запроса в обычном режиме, фактическую отрисовку порталов трёх тем и закрытого/открытого сундука.
 - Проверки GitHub Actions и визуальные скриншоты будут добавлены после первого полного запуска Stage 20 workflow.
 - Авторство/индивидуальная лицензия исходных `Dungeon_Tiles.png` и `Furniture.png` и ручной визуальный контроль требуют подтверждения.
+
+
+### Stage 20 — итоговая проверка актуального head
+- Final tested head: `37e4fe4263d85557f62eee3c9a9ab776b77c2db1`.
+- GitHub Actions push run #159: Static checks и Browser smoke test passed — https://github.com/blvxx/Eldoria/actions/runs/48872200098.
+- GitHub Actions PR run #160: обе задачи passed — https://github.com/blvxx/Eldoria/actions/runs/48872210347.
+- Static suite: 48/48 passed, 0 failures; `npm run index` found 825 symbols and `git diff --exit-code -- CODE_INDEX.md` passed.
+- Chromium confirmed portal atlas frame selection in every dungeon: Goblin Cave (cave, source x=96), Crypt (crypt, x=48), Dragon Lair (lava, x=0), Ashen Vault (lava, x=0). Closed reinforced and opened chest sprites were drawn in all four dungeons.
+- Ordinary game mode requested no Stage 20 atlas. Browser save → backup → reload → continue round-trip for format v4 passed.
+- [Stage 20 Chromium screenshots and smoke-test artifacts](https://github.com/blvxx/Eldoria/actions/runs/48872210347/artifacts/16566879100).
+- Owner-side visual review remains pending. Individual source/author/license provenance for `Dungeon_Tiles.png` and `Furniture.png` remains unverified; preview is not release-cleared.
