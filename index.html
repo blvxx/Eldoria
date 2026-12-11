@@ -6483,6 +6483,7 @@ function drawGroundDungeon(z,cx,cy){
   if(z.arena){ ctx.strokeStyle='rgba(120,80,40,0.35)'; ctx.lineWidth=4; P(); ctx.ellipse(18*TS,14*TS,5*TS,3.6*TS,0,0,TAU); ctx.stroke(); P(); ctx.ellipse(18*TS,14*TS,1.4*TS,1*TS,0,0,TAU); ctx.stroke(); }
   if(z.classTrial||z.rift) drawTrialArenaSigil(z);
   drawStage18DungeonWallProps(z,cx,cy);
+  drawStage19DungeonArcaneProps(z,cx,cy);
   for(const t of z.traps) if(t.x>cx-40&&t.x<cx+W+40&&t.y>cy-40&&t.y<cy+H+40) drawTrap(t);
 }
 // Stage 18 — opt-in wall props. Reads room geometry and wall cells only.
@@ -6542,6 +6543,49 @@ function drawStage18DungeonWallProps(z,cx,cy){
         ctx.restore();
       }
     }
+  }
+}
+
+// Stage 19 — opt-in arcane room props; visual-only decoration over existing dungeon tiles.
+function stage19DungeonPropHash(room,salt=0){
+  let h=(Math.imul(room.x|0,1103515245)^Math.imul(room.y|0,2246822519)^Math.imul(room.w|0,3266489917)^Math.imul(room.h|0,668265263)^Math.imul(salt|0,374761393))>>>0;
+  h=Math.imul(h^(h>>>13),1274126177)>>>0;
+  return ((h^(h>>>16))>>>0)/4294967296;
+}
+function drawStage19DungeonArcaneProps(z,cx,cy){
+  const preview=window.ELDORIA_DUNGEON_ARCANE_PREVIEW;
+  if(!preview||!preview.enabled||!preview.ready||!preview.loaded||!preview.atlas||!z||z.kind!=='dungeon'||!z.tiles||!Array.isArray(z.rooms)) return;
+  if(z.arena||z.classTrial||z.rift) return;
+  const shelfCell=({cave:10,crypt:9,lava:9})[z.themeId];
+  const floorOptions=({
+    cave:[0,1,2,3,7,8,11],crypt:[4,5,6,7,8,11],lava:[1,3,4,5,6,7,11]
+  })[z.themeId];
+  if(shelfCell==null||!floorOptions) return;
+  const cols=z.cols||0, rows=z.rows||0, rooms=z.rooms, atlas=preview.atlas;
+  const stage18WallSpot=(room,salt,exclude=null)=>{
+    const wallRows=[(room.y|0)-1,(room.y|0)+(room.h|0)],span=Math.max(0,(room.w|0)-2);
+    if(cols<1||span<1) return null;
+    const firstSide=Math.floor(stage18DungeonPropHash(room,salt+7)*2);
+    for(let side=0;side<2;side++){const row=wallRows[(firstSide+side)%2];if(row<0||row>=rows)continue;const start=Math.floor(stage18DungeonPropHash(room,salt)*span);for(let step=0;step<span;step++){const col=room.x+1+((start+step)%span);if(exclude&&exclude.row===row&&exclude.col===col)continue;if(z.tiles[row*cols+col]===0)return {row,col};}}
+    return null;
+  };
+  const arcaneWallSpot=(room,salt,excludeA,excludeB)=>{
+    const wallRows=[(room.y|0)-1,(room.y|0)+(room.h|0)],span=Math.max(0,(room.w|0)-2);
+    if(cols<1||span<1)return null;
+    const firstSide=Math.floor(stage19DungeonPropHash(room,salt+7)*2);
+    for(let side=0;side<2;side++){const row=wallRows[(firstSide+side)%2];if(row<0||row>=rows)continue;const start=Math.floor(stage19DungeonPropHash(room,salt)*span);for(let step=0;step<span;step++){const col=room.x+1+((start+step)%span),a=excludeA&&excludeA.row===row&&excludeA.col===col,b=excludeB&&excludeB.row===row&&excludeB.col===col;if(!a&&!b&&z.tiles[row*cols+col]===0)return {row,col};}}
+    return null;
+  };
+  const drawCell=(cell,x,y)=>{const sx=(cell%4)*32,sy=Math.floor(cell/4)*32;ctx.save();ctx.imageSmoothingEnabled=false;ctx.drawImage(atlas,sx,sy,32,32,Math.round(x),Math.round(y),TS,TS);ctx.restore();};
+  for(let i=1;i<rooms.length-1;i++){
+    const room=rooms[i];if(!room)continue;
+    const topY=((room.y|0)-1)*TS,bottomY=((room.y|0)+(room.h|0))*TS;
+    if(bottomY<cy-80||topY>cy+H+80)continue;
+    if((room.x+room.w)*TS<cx-80||room.x*TS>cx+W+80)continue;
+    const bannerWanted=i===0||i===rooms.length-1||stage18DungeonPropHash(room,23)<0.62,bannerSpot=bannerWanted?stage18WallSpot(room,29):null;
+    const rackWanted=i===0||i===1||(i>1&&i<rooms.length-1&&stage18DungeonPropHash(room,41)<0.22),rackSpot=rackWanted?stage18WallSpot(room,53,bannerSpot):null;
+    if(i===1||stage19DungeonPropHash(room,31)<0.34){const shelfSpot=arcaneWallSpot(room,71,bannerSpot,rackSpot);if(shelfSpot)drawCell(shelfCell,shelfSpot.col*TS,shelfSpot.row*TS);}
+    if(i===1||stage19DungeonPropHash(room,47)<0.42){const a=Math.floor(stage19DungeonPropHash(room,59)*floorOptions.length),b=(a+1+Math.floor(stage19DungeonPropHash(room,73)*(floorOptions.length-1)))%floorOptions.length,x=Math.round((room.cx+1)*TS),y=Math.round((room.cy+1)*TS);drawCell(floorOptions[a],x,y);drawCell(floorOptions[b],x+TS,y);}
   }
 }
 
@@ -9829,6 +9873,20 @@ window.addEventListener('load',()=>{
     console.warn('[Stage 18] Dungeon wall props atlas failed to load; current procedural decoration remains active.');
   },{once:true});
   atlas.src=new URL('assets/textures/dungeon-props-preview/dungeon-wall-props.webp',document.baseURI).href;
+})();
+</script>
+
+<script id="eldoria-dungeon-arcane-preview-loader">
+// Stage 19 arcane room props are opt-in; regular game sessions never request this atlas.
+(function(){
+ const params=new URLSearchParams(location.search);
+ if(params.get('dungeonArcanePreview')!=='1') return;
+ const preview={enabled:true,ready:false,loaded:false,atlas:null};
+ window.ELDORIA_DUNGEON_ARCANE_PREVIEW=preview;
+ const atlas=new Image();atlas.decoding='async';
+ atlas.addEventListener('load',()=>{preview.atlas=atlas;preview.loaded=true;preview.ready=true;console.info('[Stage 19] Arcane dungeon props preview ready.');},{once:true});
+ atlas.addEventListener('error',()=>{preview.ready=true;console.warn('[Stage 19] Arcane props atlas failed to load; the regular dungeon renderer remains active.');},{once:true});
+ atlas.src=new URL('assets/textures/dungeon-arcane-preview/arcane-room-props-atlas.webp',document.baseURI).href;
 })();
 </script>
 

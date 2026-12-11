@@ -1,0 +1,36 @@
+const {test}=require('node:test');
+const assert=require('node:assert/strict');
+const fs=require('node:fs');
+const path=require('node:path');
+const root=path.resolve(__dirname,'..');
+
+test('Stage 19 arcane room props are opt-in and do not mutate dungeon gameplay data',()=>{
+ const html=fs.readFileSync(path.join(root,'index.html'),'utf8');
+ const start=html.indexOf('function stage19DungeonPropHash(room,salt=0){');
+ const end=html.indexOf('function drawTelegraphs(z)',start);
+ assert.ok(start>=0&&end>start,'Stage 19 arcane renderer must exist');
+ const helper=html.slice(start,end);
+ assert.match(helper,/window\.ELDORIA_DUNGEON_ARCANE_PREVIEW/);
+ assert.match(helper,/\{cave:10,crypt:9,lava:9\}/);
+ assert.match(helper,/drawCell\(shelfCell,shelfSpot\.col\*TS,shelfSpot\.row\*TS\)/);
+ assert.match(helper,/z\.tiles\[row\*cols\+col\]===0/,'shelves must attach only to existing wall cells');
+ assert.match(helper,/floorOptions=/,'each dungeon theme must have its own prop palette');
+ assert.match(helper,/stage18DungeonPropHash\(room,23\)/,'new shelves must avoid Stage 18 banner locations');
+ assert.match(helper,/stage18DungeonPropHash\(room,41\)/,'new shelves must avoid Stage 18 weapon rack locations');
+ assert.doesNotMatch(helper,/\b(?:random|Math\.random)\s*\(/,'placement must not consume game RNG');
+ assert.doesNotMatch(helper,/\.(?:push|pop|splice|sort)\s*\(/,'renderer must not mutate arrays');
+ assert.doesNotMatch(helper,/state\.(?:player|zone|time)/,'renderer must not inspect or mutate player state');
+ const drawStart=html.indexOf('function drawGroundDungeon(z,cx,cy){');
+ const drawEnd=html.indexOf('function stage18DungeonPropHash',drawStart);
+ assert.match(html.slice(drawStart,drawEnd),/drawStage19DungeonArcaneProps\(z,cx,cy\)/);
+ const loaderStart=html.indexOf('<script id="eldoria-dungeon-arcane-preview-loader">');
+ const loaderEnd=html.indexOf('</script>',loaderStart);
+ assert.ok(loaderStart>=0&&loaderEnd>loaderStart,'opt-in Stage 19 loader must exist');
+ const loader=html.slice(loaderStart,loaderEnd);
+ assert.match(loader,/params\.get\('dungeonArcanePreview'\)!=='1'/);
+ assert.match(loader,/assets\/textures\/dungeon-arcane-preview\/arcane-room-props-atlas\.webp/);
+ const atlas=fs.readFileSync(path.join(root,'assets/textures/dungeon-arcane-preview/arcane-room-props-atlas.webp'));
+ assert.ok(atlas.length>100,'Stage 19 atlas must be present and non-empty');
+ assert.equal(atlas.toString('ascii',0,4),'RIFF');
+ assert.equal(atlas.toString('ascii',8,12),'WEBP');
+});

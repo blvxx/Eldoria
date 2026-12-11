@@ -79,3 +79,32 @@
 - Обычный режим не запрашивает новый atlas; реальный save → backup → reload → continue round-trip формата v4 также прошёл.
 - [Browser screenshots artifact](https://github.com/blvxx/Eldoria/actions/runs/48858502249/artifacts/16561213068).
 - Проверка внешнего вида владельцем проекта остаётся желательной; индивидуальная лицензия исходных спрайтов всё ещё не подтверждена.
+
+
+## Stage 19 — dungeon arcane room props preview
+- Добавлен opt-in atlas 128×96 с 12 crop-ячейками: зелья, флаконы, книжные артефакты и два вида полок.
+- Static regression test проверяет guard параметра, theme mapping, привязку полок к wall cells, отсутствие RNG и мутаций игровых массивов.
+- Chromium smoke test проверяет отсутствие сетевого запроса в обычном режиме, размеры atlas и фактическую отрисовку полок и floor props во всех четырёх подземельях.
+- CI результаты будут добавлены после первого полного запуска Stage 19 workflow.
+- Происхождение/индивидуальная лицензия исходного `Esoteric.png` и ручной визуальный контроль остаются отдельными задачами.
+
+
+## Stage 19 — dungeon arcane room props preview
+- Final tested head: `a92a5e2dcf6b3d752fa54aee9517cd70e6004a36`.
+- GitHub Actions push run #151: Static checks and Browser smoke test passed — https://github.com/blvxx/Eldoria/actions/runs/48867694344.
+- GitHub Actions PR run #152: both jobs passed — https://github.com/blvxx/Eldoria/actions/runs/48867700300.
+- `npm test`: 47/47; `npm run index` and `git diff --exit-code -- CODE_INDEX.md` succeeded.
+- Chromium confirmed the 128×96 atlas, no default network request, and actual wall-shelf/floor-prop draws in all four dungeons: Goblin Cave 8/32, Crypt 9/18, Dragon Lair 8/32, Ashen Vault 8/16 (shelves/floor props).
+- The real browser save → backup → reload → continue round-trip for format v4 passed.
+- [Final Chromium screenshots](https://github.com/blvxx/Eldoria/actions/runs/48867700300/artifacts/16565018577).
+- Owner-side visual review remains pending. Per-file author/license provenance for `Esoteric.png` is unverified; preview remains opt-in.
+
+
+### Stage 19 — final run on current preview head
+- Verified source head: `a92a5e2dcf6b3d752fa54aee9517cd70e6004a36`; final report-only commit: `cde7884658ffe3c84cedfe6f31c337665fbf5caf`.
+- Push workflow #153: Static checks and Browser smoke test passed — https://github.com/blvxx/Eldoria/actions/runs/48868197912.
+- PR workflow #154: both jobs passed — https://github.com/blvxx/Eldoria/actions/runs/48868210564.
+- Static suite: 47/47 passed, 0 failures; code index synchronization passed.
+- Chromium draw counts: Goblin Cave 7 shelves / 14 floor props; Crypt 14 / 28; Dragon Lair 14 / 56; Ashen Vault 7 / 42.
+- Save v4 browser round-trip passed.
+- [Latest Chromium screenshots](https://github.com/blvxx/Eldoria/actions/runs/48868210564/artifacts/16565717117).
