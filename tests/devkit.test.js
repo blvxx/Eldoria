@@ -53,7 +53,7 @@ test('Dev Console supports safe copyable diagnostics and QA URL presets', () => 
   assert.match(html, /Копировать отчёт/);
   assert.match(html, /function reportText\(\)/);
   assert.match(html, /имя героя, содержимое сохранений и произвольные параметры URL в отчёт не включаются/);
-  assert.match(html, /qaMode==='creator'/);
-  assert.match(html, /qaMode==='appearance'/);
+  assert.match(html, /\['creator','appearance'\]\.includes\(qaMode\)/);
+  assert.match(html, /QA preset appearance/);
   assert.match(html, /window\.EldoriaDev=\{open,check:runChecks,log:/);
 });
