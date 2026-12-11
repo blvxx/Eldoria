@@ -64,6 +64,7 @@
 - Static tests check the opt-in URL guard, supported theme mapping, fallback calls, atlas presence and non-mutation boundaries.
 - Chromium smoke test loads the opt-in atlas, starts a new game, enters all four dungeons and records actual floor and wall sprite draws for each.
 - The default browser run asserts that no request is made to `assets/textures/dungeon-preview/` without `?dungeonAssetPreview=1`.
-- CI result: pending the Stage 17 pull-request workflow.
+- GitHub Actions PR run #128: Static checks and Browser smoke test passed — https://github.com/blvxx/Eldoria/actions/runs/48855354686.
+- Chromium confirmed both floor and wall atlas draws in all four dungeons; the existing save v4 round-trip also passed.
 - Manual visual review by the project owner: pending.
 - Asset provenance/licensing: not verified per individual source file; keep preview opt-in pending confirmation.
