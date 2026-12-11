@@ -68,3 +68,14 @@
 - Chromium confirmed both floor and wall atlas draws in all four dungeons; the existing save v4 round-trip also passed.
 - Manual visual review by the project owner: pending.
 - Asset provenance/licensing: not verified per individual source file; keep preview opt-in pending confirmation.
+
+
+## Stage 18 — dungeon wall props preview
+- Текущий head на момент проверок: `e34bdb62c6203bc268013ab27f75ba1a6c3c65fd`.
+- GitHub Actions push run #143: Static checks и Browser smoke test прошли — https://github.com/blvxx/Eldoria/actions/runs/48858490815.
+- GitHub Actions PR run #144: обе задачи прошли — https://github.com/blvxx/Eldoria/actions/runs/48858502249.
+- `npm test`: 46/46 тестов пройдены; `npm run index` и `git diff --exit-code -- CODE_INDEX.md` успешны.
+- Chromium подтвердил загрузку atlas 256×32 и фактическую отрисовку знамён/стоек в четырёх подземельях: Goblin Cave 14/14, Crypt 7/7, Dragon Lair 7/14, Ashen Vault 14/21.
+- Обычный режим не запрашивает новый atlas; реальный save → backup → reload → continue round-trip формата v4 также прошёл.
+- [Browser screenshots artifact](https://github.com/blvxx/Eldoria/actions/runs/48858502249/artifacts/16561213068).
+- Проверка внешнего вида владельцем проекта остаётся желательной; индивидуальная лицензия исходных спрайтов всё ещё не подтверждена.
