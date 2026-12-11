@@ -15,7 +15,6 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-          cache: npm
       - run: npm install
       - run: npm test
       - run: npm run index
@@ -29,11 +28,11 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-          cache: npm
       - run: npm install
       - run: npx playwright install --with-deps chromium
       - name: Start server and run browser tests
         run: |
+          mkdir -p artifacts
           npm run serve > /tmp/eldoria-server.log 2>&1 &
           SERVER_PID=$!
           trap 'kill $SERVER_PID 2>/dev/null || true' EXIT
@@ -43,3 +42,9 @@ jobs:
           done
           curl -fsS http://127.0.0.1:4173/ >/dev/null || { cat /tmp/eldoria-server.log; exit 1; }
           npm run test:browser
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: eldoria-browser-smoke
+          path: artifacts/
+          if-no-files-found: ignore
