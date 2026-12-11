@@ -16,6 +16,8 @@ const {chromium}=require('playwright');
   page.on('console',m=>{if(m.type()==='error')errors.push(m.text())});
   const response=await page.goto('http://127.0.0.1:4173/',{waitUntil:'domcontentloaded'});
   if(!response||!response.ok())throw new Error('Game page failed to load');
+  const defaultParallaxPreview=await page.evaluate(()=>window.ELDORIA_PARALLAX_PREVIEW);
+  if(!defaultParallaxPreview||defaultParallaxPreview.enabled)throw new Error('Stage 23 must remain disabled in the default game session');
   await page.waitForTimeout(1000);
   if(defaultTreeAssetRequests.length)throw new Error('Tree preview assets were requested without ?assetPreview=1');
   if(defaultBiomeAssetRequests.length)throw new Error('Biome detail assets were requested without ?biomeDetailPreview=1');
@@ -572,6 +574,40 @@ const {chromium}=require('playwright');
   await dynamicLightingPage.screenshot({path:'artifacts/dynamic-lighting-ash-lava.png',fullPage:true});
   if(dynamicLightingErrors.length)throw new Error(dynamicLightingErrors.join('\\n'));
   await dynamicLightingPage.close();
+
+  // Stage 23 — verify distant parallax, biome foreground and bounded volumetric shadows.
+  const parallaxPage=await browser.newPage(),parallaxErrors=[];
+  parallaxPage.on('pageerror',e=>parallaxErrors.push(e.message));
+  parallaxPage.on('console',m=>{if(m.type()==='error')parallaxErrors.push(m.text())});
+  const parallaxResponse=await parallaxPage.goto('http://127.0.0.1:4173/?parallaxAtmospherePreview=1',{waitUntil:'domcontentloaded'});
+  if(!parallaxResponse||!parallaxResponse.ok())throw new Error('Stage 23 parallax preview URL failed to load');
+  const parallaxFlag=await parallaxPage.evaluate(()=>!!(window.ELDORIA_PARALLAX_PREVIEW&&window.ELDORIA_PARALLAX_PREVIEW.enabled));
+  if(!parallaxFlag)throw new Error('Stage 23 opt-in parallax flag was not enabled');
+  await parallaxPage.locator('#playerName').fill('Stage23 QA');
+  await parallaxPage.locator('#startBtn').click();
+  await parallaxPage.locator('#game').waitFor({state:'visible',timeout:5000});
+  await parallaxPage.waitForTimeout(500);
+  if(await parallaxPage.locator('#modal').evaluate(el=>el.classList.contains('open')))await parallaxPage.keyboard.press('Escape');
+  for(const biome of ['main','swamp','ash']){
+   await parallaxPage.evaluate(id=>{
+    if(id!=='main')switchMap(id,1050,400);
+    const z=state.zone;let target=null,best=Infinity;
+    for(const o of z.solids||[]){if(o.draw!=='tree')continue;const d=Math.hypot(o.x-state.player.x,o.y-state.player.y);if(d<best){best=d;target=o;}}
+    if(!target)throw new Error('Stage 23 '+id+' map has no existing tree shadow fixture');
+    state.player.x=target.x+Math.max(30,target.s*34);state.player.y=target.y+28;
+    state.player.vx=0;state.player.vy=0;snapCamera();
+   },biome);
+   await parallaxPage.waitForTimeout(500);
+   const stats=await parallaxPage.evaluate(()=>({...window.ELDORIA_PARALLAX_PREVIEW.stats}));
+   if(stats.backgroundLayers!==2)throw new Error('Stage 23 '+biome+' did not draw both distant parallax layers: '+JSON.stringify(stats));
+   if(stats.foregroundLayers!==3)throw new Error('Stage 23 '+biome+' foreground layers were not drawn: '+JSON.stringify(stats));
+   if(stats.shadowPasses<1||stats.shadowPasses>28)throw new Error('Stage 23 '+biome+' volumetric shadow count is outside its cap: '+JSON.stringify(stats));
+   if(stats.biome!==biome)throw new Error('Stage 23 biome palette mismatch: expected '+biome+', got '+JSON.stringify(stats));
+   await parallaxPage.screenshot({path:'artifacts/parallax-atmosphere-'+biome+'.png',fullPage:true});
+   console.log('Stage 23 parallax and atmosphere:',JSON.stringify({biome,stats}));
+  }
+  if(parallaxErrors.length)throw new Error(parallaxErrors.join('\\n'));
+  await parallaxPage.close();
 
   await page.screenshot({path:'artifacts/eldoria-smoke.png',fullPage:true}).catch(()=>{});
   console.log('PASS: game loads; creator, Dev Console, safe report and opt-in tree texture preview work');
