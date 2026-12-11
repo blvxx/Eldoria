@@ -9241,24 +9241,45 @@ window.addEventListener('load',()=>{
       {name:'Класс не выбирается при создании',ok:!document.querySelector('#creator select[name*=class],#creator [data-class-picker]'),detail:''}
     ];
   }
-  function inspectorText(){
+  let inspectorTab='overview',inspectorFilter='';
+  function inspectorData(){
     const p=state.player;
-    if(!p)return 'Игровой персонаж ещё не создан.\nЭкран: '+state.screen;
+    if(!p)return null;
     const itemView=en=>en?{id:en.id,name:(ITEMS[en.id]&&ITEMS[en.id].name)||en.id,rarity:en.rar||null,quantity:en.qty||1,upgrade:en.up||0}:null;
     const equipment={};
     for(const slot of SLOTS)equipment[slot]=itemView(p.equipment&&p.equipment[slot]);
     const quests=Object.entries(p.quests||{}).map(([id,q])=>({id,state:q&&q.state||'unknown',progress:q&&q.progress!=null?q.progress:null}));
-    const enemies=(state.zone&&state.zone.enemies||[]).filter(e=>e&&!e.dead).slice(0,40).map(e=>({type:e.type,name:(ENEMY_TYPES[e.type]&&ENEMY_TYPES[e.type].name)||e.type,level:e.lvl,hp:Math.round(e.hp||0),maxHp:Math.round(e.maxHp||0),boss:!!e.boss,elite:!!e.elite,x:Math.round(e.x||0),y:Math.round(e.y||0)}));
-    const data={
-      screen:state.screen,zone:state.zone&&{kind:state.zone.kind,id:state.zone.id||null,name:state.zone.name||null},world:state.world&&{id:state.world.id,name:(MAP_INFO[state.world.id]&&MAP_INFO[state.world.id].name)||state.world.id},
-      character:{name:p.name,class:p.class,level:p.level,xp:p.xp,xpNext:p.xpNext,hp:p.hp,maxHp:p.maxHp,mana:p.mana,maxMana:p.maxMana,gold:p.gold,statPoints:p.statPoints,skillPoints:p.skillPoints,alive:p.alive},
-      inventory:{used:(p.inventory||[]).length,items:(p.inventory||[]).map(itemView)},
-      equipment,essences:{count:(p.essenceInventory||[]).length,dust:p.essenceDust||0,loadout:p.essenceLoadout||null,items:(p.essenceInventory||[]).slice(0,40).map(e=>({id:e.id,essenceId:e.essenceId,name:e.name,rarity:e.rarity,rank:e.rank,stats:e.stats}))},
-      quests:{total:quests.length,entries:quests.slice(0,80)},
-      enemies:{alive:(state.zone&&state.zone.enemies||[]).filter(e=>e&&!e.dead).length,shown:enemies},
-      runtime:{day:state.day,timeOfDay:Math.round(state.timeOfDay||0),weather:state.weather&&state.weather.type,boss:state.bossTarget&&!state.bossTarget.dead?{type:state.bossTarget.type,hp:Math.round(state.bossTarget.hp||0),maxHp:Math.round(state.bossTarget.maxHp||0)}:null}
+    const activeEnemies=(state.zone&&state.zone.enemies||[]).filter(e=>e&&!e.dead);
+    const enemies=activeEnemies.slice(0,100).map(e=>({type:e.type,name:(ENEMY_TYPES[e.type]&&ENEMY_TYPES[e.type].name)||e.type,level:e.lvl,hp:Math.round(e.hp||0),maxHp:Math.round(e.maxHp||0),boss:!!e.boss,elite:!!e.elite,x:Math.round(e.x||0),y:Math.round(e.y||0)}));
+    return {
+      overview:{screen:state.screen,zone:state.zone&&{kind:state.zone.kind,id:state.zone.id||null,name:state.zone.name||null},world:state.world&&{id:state.world.id,name:(MAP_INFO[state.world.id]&&MAP_INFO[state.world.id].name)||state.world.id},character:{class:p.class,level:p.level,xp:p.xp,xpNext:p.xpNext,hp:p.hp,maxHp:p.maxHp,mana:p.mana,maxMana:p.maxMana,gold:p.gold,statPoints:p.statPoints,skillPoints:p.skillPoints,alive:p.alive},runtime:{day:state.day,timeOfDay:Math.round(state.timeOfDay||0),weather:state.weather&&state.weather.type,boss:state.bossTarget&&!state.bossTarget.dead?{type:state.bossTarget.type,hp:Math.round(state.bossTarget.hp||0),maxHp:Math.round(state.bossTarget.maxHp||0)}:null}},
+      inventory:{used:(p.inventory||[]).length,items:(p.inventory||[]).map(itemView),equipment},
+      essences:{count:(p.essenceInventory||[]).length,dust:p.essenceDust||0,loadout:p.essenceLoadout||null,items:(p.essenceInventory||[]).slice(0,100).map(e=>({id:e.id,essenceId:e.essenceId,name:e.name,rarity:e.rarity,rank:e.rank,stats:e.stats}))},
+      quests:{total:quests.length,entries:quests},
+      enemies:{alive:activeEnemies.length,shown:enemies,truncated:activeEnemies.length>enemies.length}
     };
-    return 'ELDORIA — READ-ONLY INSPECTOR\nСнимок текущего состояния; данные не изменяются.\n\n'+JSON.stringify(data,null,2);
+  }
+  function inspectorText(){
+    const data=inspectorData();
+    if(!data)return 'Игровой персонаж ещё не создан.\nЭкран: '+state.screen+'\nСоздай персонажа, чтобы увидеть игровые данные.';
+    const labels={overview:'Обзор',inventory:'Предметы и экипировка',essences:'Эссенции',quests:'Квесты',enemies:'Враги'};
+    let section=data[inspectorTab]||data.overview;
+    const q=inspectorFilter.trim().toLocaleLowerCase();
+    if(q){
+      if(inspectorTab==='inventory'){
+        section={...section,items:section.items.filter(x=>JSON.stringify(x).toLocaleLowerCase().includes(q)),equipment:Object.fromEntries(Object.entries(section.equipment).filter(([k,v])=>(k+' '+JSON.stringify(v)).toLocaleLowerCase().includes(q)))};
+      }else if(inspectorTab==='essences')section={...section,items:section.items.filter(x=>JSON.stringify(x).toLocaleLowerCase().includes(q))};
+      else if(inspectorTab==='quests')section={...section,entries:section.entries.filter(x=>JSON.stringify(x).toLocaleLowerCase().includes(q))};
+      else if(inspectorTab==='enemies')section={...section,shown:section.shown.filter(x=>JSON.stringify(x).toLocaleLowerCase().includes(q))};
+      else section=Object.fromEntries(Object.entries(section).filter(([k,v])=>(k+' '+JSON.stringify(v)).toLocaleLowerCase().includes(q)));
+    }
+    return 'ELDORIA — '+labels[inspectorTab].toUpperCase()+'\nТолько чтение · '+(q?'Фильтр: '+inspectorFilter:'Фильтр не задан')+'\n\n'+JSON.stringify(section,null,2);
+  }
+  function renderInspector(){
+    if(!panel)return;
+    const view=panel.root.querySelector('.eld-dev-inspector');
+    view.textContent=inspectorText();
+    panel.root.querySelectorAll('[data-tab]').forEach(b=>{b.classList.toggle('active',b.dataset.tab===inspectorTab);b.setAttribute('aria-pressed',b.dataset.tab===inspectorTab?'true':'false')});
   }
   function reportText(){
     const result=checks();
@@ -9300,18 +9321,20 @@ window.addEventListener('load',()=>{
   function open(){
     if(panel){panel.root.style.display='block';return;}
     const root=document.createElement('section');root.id='eld-dev-console';
-    root.innerHTML='<header><b>Эльдория · Dev Console</b><span><button data-act="check">Проверить</button><button data-act="inspector">Инспектор</button><button data-act="report">Копировать отчёт</button><button data-act="copy">Копировать лог</button><button data-act="clear">Очистить</button><button data-act="hide">Скрыть</button></span></header><div class="eld-dev-status"></div><pre class="eld-dev-inspector" hidden></pre><div class="eld-dev-log"></div><div class="eld-dev-feedback" aria-live="polite"></div>';
-    const style=document.createElement('style');style.textContent='#eld-dev-console{position:fixed;z-index:999999;left:12px;right:12px;bottom:12px;max-height:48vh;background:#080e18;color:#dce7f5;border:1px solid #d6ad58;border-radius:9px;box-shadow:0 8px 35px #000b;font:12px/1.45 Consolas,monospace}#eld-dev-console header{display:flex;justify-content:space-between;gap:8px;align-items:center;padding:8px 10px;background:#1d2b3d;position:sticky;top:0;flex-wrap:wrap}#eld-dev-console button{margin-left:5px;background:#34465d;color:#fff;border:1px solid #71839a;border-radius:5px;padding:4px 8px;cursor:pointer}#eld-dev-console .eld-dev-status{padding:7px 10px;color:#e8c477}#eld-dev-console .eld-dev-log{padding:0 10px 6px;overflow:auto;max-height:27vh;white-space:pre-wrap;overflow-wrap:anywhere}#eld-dev-console .eld-dev-row{padding:2px 0}#eld-dev-console .error{color:#ff8585}#eld-dev-console .warn{color:#ffd27a}#eld-dev-console .eld-dev-feedback{padding:4px 10px;color:#9fe0ad;min-height:1em}#eld-dev-console .eld-dev-inspector{display:none;margin:0 10px 8px;padding:8px;background:#101b2a;border:1px solid #40536b;border-radius:5px;max-height:28vh;overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere;color:#c9d8e9}#eld-dev-console .eld-dev-inspector.visible{display:block}';
+    root.innerHTML='<header><b>Эльдория · Dev Console</b><span><button data-act="check">Проверить</button><button data-act="inspector">Инспектор</button><button data-act="report">Копировать отчёт</button><button data-act="copy">Копировать лог</button><button data-act="clear">Очистить</button><button data-act="hide">Скрыть</button></span></header><div class="eld-dev-status"></div><div class="eld-dev-inspector-tools" hidden><nav><button data-tab="overview">Обзор</button><button data-tab="inventory">Предметы</button><button data-tab="essences">Эссенции</button><button data-tab="quests">Квесты</button><button data-tab="enemies">Враги</button></nav><input class="eld-dev-inspector-filter" type="search" placeholder="Фильтр по названию, ID, типу, статусу..." aria-label="Фильтр инспектора"></div><pre class="eld-dev-inspector" hidden></pre><div class="eld-dev-log"></div><div class="eld-dev-feedback" aria-live="polite"></div>';
+    const style=document.createElement('style');style.textContent='#eld-dev-console{position:fixed;z-index:999999;left:12px;right:12px;bottom:12px;max-height:48vh;background:#080e18;color:#dce7f5;border:1px solid #d6ad58;border-radius:9px;box-shadow:0 8px 35px #000b;font:12px/1.45 Consolas,monospace}#eld-dev-console header{display:flex;justify-content:space-between;gap:8px;align-items:center;padding:8px 10px;background:#1d2b3d;position:sticky;top:0;flex-wrap:wrap}#eld-dev-console button{margin-left:5px;background:#34465d;color:#fff;border:1px solid #71839a;border-radius:5px;padding:4px 8px;cursor:pointer}#eld-dev-console .eld-dev-status{padding:7px 10px;color:#e8c477}#eld-dev-console .eld-dev-log{padding:0 10px 6px;overflow:auto;max-height:27vh;white-space:pre-wrap;overflow-wrap:anywhere}#eld-dev-console .eld-dev-row{padding:2px 0}#eld-dev-console .error{color:#ff8585}#eld-dev-console .warn{color:#ffd27a}#eld-dev-console .eld-dev-feedback{padding:4px 10px;color:#9fe0ad;min-height:1em}#eld-dev-console .eld-dev-inspector{display:none;margin:0 10px 8px;padding:8px;background:#101b2a;border:1px solid #40536b;border-radius:5px;max-height:28vh;overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere;color:#c9d8e9}#eld-dev-console .eld-dev-inspector.visible{display:block}#eld-dev-console .eld-dev-inspector-tools{padding:0 10px 7px;gap:6px;flex-wrap:wrap}#eld-dev-console .eld-dev-inspector-tools.visible{display:flex}#eld-dev-console .eld-dev-inspector-tools nav{display:flex;flex-wrap:wrap;gap:4px}#eld-dev-console [data-tab].active{background:#9b773b;border-color:#e4c27a;color:#fff}#eld-dev-console .eld-dev-inspector-filter{flex:1;min-width:190px;background:#101b2a;color:#e5edf7;border:1px solid #53677f;border-radius:5px;padding:5px 8px}';
     document.head.appendChild(style);root.log=root.querySelector('.eld-dev-log');root.status=root.querySelector('.eld-dev-status');root.feedback=root.querySelector('.eld-dev-feedback');
     root.addEventListener('click',async e=>{
       const a=e.target.closest('button')?.dataset.act;if(!a)return;
       if(a==='hide')root.style.display='none';
-      if(a==='inspector'){const view=root.querySelector('.eld-dev-inspector');view.textContent=inspectorText();view.classList.toggle('visible');view.hidden=!view.classList.contains('visible');}
+      if(a==='inspector'){const view=root.querySelector('.eld-dev-inspector'),tools=root.querySelector('.eld-dev-inspector-tools'),show=view.hidden;view.hidden=!show;view.classList.toggle('visible',show);tools.hidden=!show;tools.classList.toggle('visible',show);if(show)renderInspector();}
+      if(e.target.closest('[data-tab]')){inspectorTab=e.target.closest('[data-tab]').dataset.tab;renderInspector();}
       if(a==='clear'){lines=[];lastError=null;root.log.textContent='';root.feedback.textContent='Журнал очищен.'}
       if(a==='copy'){const ok=await copyText(lines.slice(-100).map(x=>x.time+' '+x.level+' '+x.msg).join('\n'));root.feedback.textContent=ok?'Журнал скопирован.':'Не удалось скопировать журнал.'}
       if(a==='report'){const ok=await copyText(reportText());root.feedback.textContent=ok?'Отчёт скопирован. Отправь его вместе с описанием проблемы.':'Копирование не удалось — открой Dev Console и попробуй ещё раз.'}
       if(a==='check')runChecks();
     });
+    root.querySelector('.eld-dev-inspector-filter').addEventListener('input',e=>{inspectorFilter=e.target.value;renderInspector();});
     document.body.appendChild(root);panel={root,log:root.log,status:root.status,feedback:root.feedback};
     const old=lines.slice();lines=[];old.forEach(x=>add(x.level,[x.msg]));
     runChecks();
