@@ -10,7 +10,7 @@ test('Stage 16 biome detail preview is opt-in and does not mutate world objects'
  assert.match(html,/params\.get\('biomeDetailPreview'\)!=='1'/);
  for(const asset of ['ground-flora-atlas.webp','ground-rocks-atlas.webp','shore-rock.webp']) assert.ok(html.includes('assets/textures/biome-preview/'+asset));
  const drawBody=html.slice(renderStart,helperEnd);
- assert.match(drawBody,/biome==='main'/);
+ assert.match(drawBody,/const biome=z\.id\|\|'main'/,'main overworld must remain the default biome when map id is absent');
  assert.match(drawBody,/biome==='swamp'/);
  assert.match(drawBody,/biome==='ash'/);
  assert.match(drawBody,/stage16DetailHash\(c,r,/);
