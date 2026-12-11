@@ -108,3 +108,11 @@
 - Chromium draw counts: Goblin Cave 7 shelves / 14 floor props; Crypt 14 / 28; Dragon Lair 14 / 56; Ashen Vault 7 / 42.
 - Save v4 browser round-trip passed.
 - [Latest Chromium screenshots](https://github.com/blvxx/Eldoria/actions/runs/48868210564/artifacts/16565717117).
+
+
+## Stage 20 — dungeon treasure and portal preview
+- Добавлен opt-in atlas 256×96 с тремя цветами портала и тремя состояниями сундука.
+- Статический regression test проверяет guard параметра, выбор sprite frames, ограничение dungeon-only и наличие WebP atlas.
+- Chromium smoke test проверяет отсутствие сетевого запроса в обычном режиме, фактическую отрисовку порталов трёх тем и закрытого/открытого сундука.
+- Проверки GitHub Actions и визуальные скриншоты будут добавлены после первого полного запуска Stage 20 workflow.
+- Авторство/индивидуальная лицензия исходных `Dungeon_Tiles.png` и `Furniture.png` и ручной визуальный контроль требуют подтверждения.
