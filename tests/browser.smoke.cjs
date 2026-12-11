@@ -22,6 +22,14 @@ const {chromium}=require('playwright');
   if(!report.includes('ЭЛЬДОРИЯ — ОТЧЁТ ДИАГНОСТИКИ'))throw new Error('Diagnostic report header missing');
   if(!report.includes('QA preset: creator'))throw new Error('QA preset was not recorded');
   if(/playerName.*value|localStorage|SAVE_SLOT/i.test(report))throw new Error('Diagnostic report may contain private save data');
+  await debug.locator('#eld-dev-console [data-act="inspector"]').click();
+  if(await debug.locator('#eld-dev-console .eld-dev-inspector-tools').isHidden())throw new Error('Inspector controls did not open');
+  for(const tab of ['overview','inventory','essences','quests','enemies']){
+   await debug.locator('#eld-dev-console [data-tab="'+tab+'"]').click();
+   if(await debug.locator('#eld-dev-console [data-tab="'+tab+'"]').getAttribute('aria-pressed')!=='true')throw new Error('Inspector tab did not activate: '+tab);
+  }
+  await debug.locator('#eld-dev-console .eld-dev-inspector-filter').fill('healthPotion');
+  if(!await debug.locator('#eld-dev-console .eld-dev-inspector').isVisible())throw new Error('Inspector output is not visible');
   if(debugErrors.length)throw new Error(debugErrors.join('\n'));
   await page.screenshot({path:'artifacts/eldoria-smoke.png',fullPage:true}).catch(()=>{});
   console.log('PASS: game loads in Chromium; Dev Console, QA URL preset and safe report work');
