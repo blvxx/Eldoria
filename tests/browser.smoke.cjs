@@ -65,6 +65,16 @@ const {chromium}=require('playwright');
   await spritePage.close();
 
   const treePreviewPage=await browser.newPage(),treePreviewErrors=[];
+  await treePreviewPage.addInitScript(()=>{
+   window.__eldoriaPreviewDrawCalls=[];
+   const original=CanvasRenderingContext2D.prototype.drawImage;
+   CanvasRenderingContext2D.prototype.drawImage=function(image,...args){
+    if(image&&typeof image.src==='string'&&image.src.includes('/assets/textures/tree-preview/')){
+     window.__eldoriaPreviewDrawCalls.push(image.src);
+    }
+    return original.call(this,image,...args);
+   };
+  });
   treePreviewPage.on('pageerror',e=>treePreviewErrors.push(e.message));
   treePreviewPage.on('console',m=>{if(m.type()==='error')treePreviewErrors.push(m.text())});
   const treePreviewResponse=await treePreviewPage.goto('http://127.0.0.1:4173/?assetPreview=1',{waitUntil:'domcontentloaded'});
@@ -77,6 +87,20 @@ const {chromium}=require('playwright');
   if(!treePreviewInfo.broadleafLoaded||treePreviewInfo.broadleaf[0]!==380||treePreviewInfo.broadleaf[1]!==128)throw new Error('Broadleaf preview atlas did not load at expected dimensions: '+JSON.stringify(treePreviewInfo));
   if(!treePreviewInfo.conifersLoaded||treePreviewInfo.conifers[0]!==108||treePreviewInfo.conifers[1]!==103)throw new Error('Conifer preview atlas did not load at expected dimensions: '+JSON.stringify(treePreviewInfo));
   if(treePreviewErrors.length)throw new Error(treePreviewErrors.join('\\n'));
+
+  // Exercise the real world renderer, not just image loading on the creator screen.
+  await treePreviewPage.locator('#playerName').fill('Stage15 QA');
+  await treePreviewPage.locator('#startBtn').click();
+  await treePreviewPage.locator('#game').waitFor({state:'visible',timeout:5000});
+  await treePreviewPage.waitForTimeout(600);
+  if(await treePreviewPage.locator('#modal').evaluate(el=>el.classList.contains('open'))){
+   await treePreviewPage.keyboard.press('Escape');
+  }
+  await treePreviewPage.waitForTimeout(1400);
+  const previewDrawCalls=await treePreviewPage.evaluate(()=>window.__eldoriaPreviewDrawCalls.length);
+  if(previewDrawCalls===0)throw new Error('No Stage 15 tree atlas was drawn in the running world scene');
+  await treePreviewPage.screenshot({path:'artifacts/tree-texture-preview-world.png',fullPage:true});
+  console.log('Stage 15 preview draw calls:',previewDrawCalls);
   await treePreviewPage.close();
 
   await page.screenshot({path:'artifacts/eldoria-smoke.png',fullPage:true}).catch(()=>{});
