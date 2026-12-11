@@ -417,7 +417,7 @@ body,button,input,select,textarea{font-family:var(--eld-font)!important}
           <div class="ap-field"><label>Причёска</label><div class="ap-options" id="hairOptions"></div></div>
           <div class="ap-field"><label>Цвет волос</label><div class="ap-options" id="hairColorOptions"></div></div>
           <div class="ap-field"><label>Тон кожи</label><div class="ap-options" id="skinOptions"></div></div>
-          <div class="ap-field"><label>Особенность</label><div class="ap-options" id="featureOptions"></div></div><div class="ap-field"><label>Ведущая рука</label><div class="ap-options" id="handOptions"></div></div><div class="ap-field"><label>Оружие в ведущей руке</label><div class="ap-options" id="weaponOptions"></div></div>
+          <div class="ap-field"><label>Особенность</label><div class="ap-options" id="featureOptions"></div></div>
         </div>
       </div>
       <div class="ap-col"><div class="ap-title">Предпросмотр героя</div><canvas id="appearancePreview" width="360" height="348"></canvas>
@@ -4466,7 +4466,7 @@ const RACES={
 const APPEARANCE_HAIRSTYLES=[['short','Короткая'],['long','Длинная'],['mohawk','Ирокез']];
 const APPEARANCE_COLORS=['#30251f','#6d4c41','#b45f3c','#d6b36a','#d9dce2','#27364d','#704b83','#4b7c55'];
 const APPEARANCE_SKINS=['#f1c27d','#e0ac69','#b98567','#8f624e','#a6a6a0','#9b91b8','#8fb36a','#9fc7c7'];
-function defaultAppearance(race='human'){const r=RACES[race]||RACES.human;return {race,hairStyle:'short',hairColor:r.hair,skinColor:r.skin,feature:'none',handedness:'right',weaponStyle:'class'};}
+function defaultAppearance(race='human'){const r=RACES[race]||RACES.human;return {race,hairStyle:'short',hairColor:r.hair,skinColor:r.skin,feature:'none'};}
 function appearanceLook(base,appearance){const a=appearance||defaultAppearance(),r=RACES[a.race]||RACES.human;const L=Object.assign({},base);L.skin=a.skinColor||r.skin;L.hair=a.hairColor||r.hair;L.hairStyle=a.hairStyle||'short';L.ears=!!r.ears;if(a.hairStyle==='long')L.cape=L.cape||r.trim;if(a.hairStyle==='mohawk')L.plume=r.trim;if(a.feature==='scar')L.scar=true;if(a.feature==='freckles')L.freckles=true;if(a.handedness)L.handedness=a.handedness;if(a.weaponStyle&&a.weaponStyle!=='class')L.weapon=a.weaponStyle;return L;}
 function newPlayer(name,cls){
   const heroId=newHeroId();
@@ -8773,13 +8773,11 @@ function initAppearanceEditor(){
     b.classList.toggle('active',draft.race===id);
     b.onclick=()=>{draft.race=id;state.selectedRace=id;state.creatorAppearance=draft;const d=defaultAppearance(id);draft.skinColor=d.skinColor;draft.hairColor=d.hairColor;raceGrid.querySelectorAll('button').forEach(x=>x.classList.toggle('active',x===b));$('hairColorOptions').querySelectorAll('button').forEach(x=>x.classList.toggle('active',x.dataset.color===draft.hairColor));$('skinOptions').querySelectorAll('button').forEach(x=>x.classList.toggle('active',x.dataset.color===draft.skinColor));render();};
   });
-  const addChoice=(root,label,value,active,click)=>{const b=document.createElement('button');b.type='button';b.className='ap-choice'+(active?' active':'');b.textContent=label;b.onclick=()=>{click();root.querySelectorAll('button').forEach(x=>x.classList.toggle('active',x===b));render();};root.appendChild(b);};
+  const addChoice=(root,label,active,click)=>{const b=document.createElement('button');b.type='button';b.className='ap-choice'+(active?' active':'');b.textContent=label;b.onclick=()=>{click();root.querySelectorAll('button').forEach(x=>x.classList.toggle('active',x===b));render();};root.appendChild(b);};
   APPEARANCE_HAIRSTYLES.forEach(([id,label])=>addChoice($('hairOptions'),label,id===draft.hairStyle,()=>draft.hairStyle=id));
   APPEARANCE_COLORS.forEach(color=>{const b=document.createElement('button');b.type='button';b.className='color-dot'+(draft.hairColor===color?' active':'');b.style.background=color;b.title=color;b.dataset.color=color;b.onclick=()=>{draft.hairColor=color;$('hairColorOptions').querySelectorAll('button').forEach(x=>x.classList.toggle('active',x===b));render();};$('hairColorOptions').appendChild(b);});
   APPEARANCE_SKINS.forEach(color=>{const b=document.createElement('button');b.type='button';b.className='color-dot'+(draft.skinColor===color?' active':'');b.style.background=color;b.title=color;b.dataset.color=color;b.onclick=()=>{draft.skinColor=color;$('skinOptions').querySelectorAll('button').forEach(x=>x.classList.toggle('active',x===b));render();};$('skinOptions').appendChild(b);});
   [['none','Нет'],['scar','Шрам'],['freckles','Веснушки']].forEach(([id,label])=>addChoice($('featureOptions'),label,id===draft.feature,()=>draft.feature=id));
-  [['right','Правша'],['left','Левша']].forEach(([id,label])=>addChoice($('handOptions'),label,(draft.handedness||'right')===id,()=>draft.handedness=id));
-  [['class','По классу'],['sword','Меч'],['katana','Катана'],['dagger','Кинжал'],['staff','Посох'],['mace','Булава'],['hammer','Молот'],['club','Дубина'],['axe','Топор'],['spear','Копьё'],['scythe','Коса']].forEach(([id,label])=>addChoice($('weaponOptions'),label,(draft.weaponStyle||'class')===id,()=>draft.weaponStyle=id));
 
   state.renderAppearancePreview=render;render();
 }
