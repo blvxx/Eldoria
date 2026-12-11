@@ -6389,35 +6389,44 @@ function drawStage16BiomeDetailPreview(z,cx,cy){
     const transition=around.some(n=>n!==tile&&(n===TILE.GRASS||n===TILE.DARK||n===TILE.SAND));
     const roll=stage16DetailHash(c,r,11), variant=stage16DetailHash(c,r,23);
     const offsetX=(stage16DetailHash(c,r,37)-0.5)*22, offsetY=(stage16DetailHash(c,r,41)-0.5)*8;
+
+    // Flora atlas is an 8x2 grid of individually trimmed 32px sprite cells.
     if(biome==='swamp'&&shore&&tile===TILE.SAND&&roll<0.42){
       if(roll<0.22) draw(assets.shore,0,0,64,64,x+offsetX,y+offsetY,27,27,0.94);
-      else draw(assets.flora,3*48,(variant<0.5?3:4)*48,48,48,x+offsetX,y+offsetY,39,39,0.94);
+      else {
+        const col=variant<0.5?5:4;
+        draw(assets.flora,col*32,0,32,32,x+offsetX,y+offsetY,34,34,0.94);
+      }
       continue;
     }
     if(biome==='ash'){
-      if((tile===TILE.DARK||tile===TILE.SAND||(transition&&tile===TILE.GRASS))&&roll<0.29){
-        draw(assets.flora,Math.min(3,Math.floor(variant*4))*48,5*48,48,48,x+offsetX,y+offsetY,38,38,0.92);
-      }else if(roll>0.91){
-        const col=variant<0.52?2:0, row=variant<0.52?0:1;
-        draw(assets.rocks,col*32,row*64,32,64,x+offsetX,y+offsetY,25,43,0.96);
+      if((tile===TILE.DARK||tile===TILE.SAND||(transition&&tile===TILE.GRASS))&&roll<0.22){
+        const col=8+Math.min(5,Math.floor(variant*6));
+        draw(assets.flora,col*32,32,32,32,x+offsetX,y+offsetY,34,34,0.92);
+      }else if(roll>0.95){
+        const sx=variant<0.5?64:96;
+        draw(assets.rocks,sx,0,32,32,x+offsetX,y+offsetY,25,27,0.96);
       }
       continue;
     }
     if(biome==='swamp'){
-      if((tile===TILE.GRASS||tile===TILE.DARK)&&roll<0.2){
-        const col=variant<0.38?0:variant<0.72?1:2, row=variant<0.5?3:4;
-        draw(assets.flora,col*48,row*48,48,48,x+offsetX,y+offsetY,37,37,0.9);
-      }else if(roll>0.94) draw(assets.rocks,64,0,32,64,x+offsetX,y+offsetY,24,41,0.94);
+      if((tile===TILE.GRASS||tile===TILE.DARK)&&roll<0.17){
+        const col=variant<0.28?5:variant<0.55?4:variant<0.8?3:2;
+        draw(assets.flora,col*32,0,32,32,x+offsetX,y+offsetY,34,34,0.9);
+      }else if(roll>0.975){
+        const sx=variant<0.5?64:96;
+        draw(assets.rocks,sx,0,32,32,x+offsetX,y+offsetY,24,26,0.94);
+      }
       continue;
     }
-    if(tile===TILE.GRASS&&roll<0.21){
-      const col=Math.min(2,Math.floor(variant*3)), row=transition&&variant>0.62?4:(variant<0.48?3:4);
-      draw(assets.flora,col*48,row*48,48,48,x+offsetX,y+offsetY,38,38,0.92);
-    }else if(tile===TILE.DARK&&transition&&roll<0.16){
-      draw(assets.flora,48,4*48,48,48,x+offsetX,y+offsetY,36,36,0.9);
-    }else if(roll>0.955){
-      const col=variant<0.5?0:1;
-      draw(assets.rocks,col*32,0,32,64,x+offsetX,y+offsetY,24,42,0.94);
+    if(tile===TILE.GRASS&&roll<0.12){
+      const col=variant>0.94?6:Math.min(5,Math.floor(variant*6));
+      draw(assets.flora,col*32,0,32,32,x+offsetX,y+offsetY,34,34,0.92);
+    }else if(tile===TILE.DARK&&transition&&roll<0.1){
+      draw(assets.flora,4*32,0,32,32,x+offsetX,y+offsetY,32,32,0.9);
+    }else if(roll>0.988){
+      const sx=variant<0.5?0:32;
+      draw(assets.rocks,sx,0,32,32,x+offsetX,y+offsetY,23,25,0.94);
     }
   }
 }

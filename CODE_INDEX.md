@@ -1,7 +1,7 @@
 # Индекс кода Эльдории
 
 > Автоматически сгенерировано из `index.html`. Не редактировать вручную.
-> Строк: 9723; символов: 1073224; найдено символов: 816.
+> Строк: 9732; символов: 1073326; найдено символов: 816.
 
 ## Секции
 
@@ -99,30 +99,30 @@
 - L6104 — =
 - L6299 — =
 - L6301 — =
-- L7353 — =
-- L7355 — =
-- L7393 — =
-- L7395 — =
-- L7433 — =
-- L7435 — =
-- L8200 — =
-- L8202 — =
-- L8254 — =
-- L8256 — =
-- L8341 — =
-- L8343 — =
-- L8590 — =
-- L8592 — =
-- L8678 — =
-- L8680 — =
-- L9010 — =
-- L9012 — =
-- L9164 — =
-- L9169 — =
-- L9367 — =
-- L9369 — =
-- L9439 — =
-- L9441 — =
+- L7362 — =
+- L7364 — =
+- L7402 — =
+- L7404 — =
+- L7442 — =
+- L7444 — =
+- L8209 — =
+- L8211 — =
+- L8263 — =
+- L8265 — =
+- L8350 — =
+- L8352 — =
+- L8599 — =
+- L8601 — =
+- L8687 — =
+- L8689 — =
+- L9019 — =
+- L9021 — =
+- L9173 — =
+- L9178 — =
+- L9376 — =
+- L9378 — =
+- L9448 — =
+- L9450 — =
 
 ## Символы
 
@@ -675,274 +675,274 @@
 | `tileAt` | arrow | 6377 |
 | `draw` | arrow | 6378 |
 | `around` | data | 6387 |
-| `drawArenaCrowd` | function | 6425 |
-| `CL` | data | 6426 |
-| `drawTrialArenaSigil` | function | 6433 |
-| `colors` | data | 6436 |
-| `drawGroundDungeon` | function | 6454 |
-| `drawTelegraphs` | function | 6478 |
-| `drawZones` | function | 6524 |
-| `drawLoot` | function | 6536 |
-| `npcMarker` | function | 6560 |
-| `drawStage4HumanoidFinish` | function | 6569 |
-| `drawNPC` | function | 6591 |
-| `drawNPCLabels` | function | 6596 |
-| `placed` | data | 6598 |
-| `ENEMY_LOOKS` | data | 6627 |
-| `drawBossGroundFX` | function | 6645 |
-| `drawBossBodyFX` | function | 6667 |
-| `col` | data | 6687 |
-| `drawStage4CreatureFinish` | function | 6694 |
-| `drawEnemyBody` | function | 6727 |
-| `drawEnemy` | function | 6761 |
-| `drawAlly` | function | 6786 |
-| `drawCart` | function | 6802 |
-| `drawPrisonerCamp` | function | 6816 |
-| `drawPrisoner` | function | 6821 |
-| `drawStash` | function | 6828 |
-| `drawQuestMarkers` | function | 6832 |
-| `drawPlayer` | function | 6842 |
-| `drawHeroAccents` | function | 6874 |
-| `playerLook` | function | 6888 |
-| `drawSolid` | function | 6897 |
-| `drawProjectiles` | function | 6905 |
-| `drawFX` | function | 6941 |
-| `trace` | arrow | 6994 |
-| `drawParticles` | function | 7030 |
-| `drawTexts` | function | 7046 |
-| `drawLighting` | function | 7053 |
-| `light` | arrow | 7067 |
-| `drawParallaxFog` | function | 7100 |
-| `drawDepthAtmosphere` | function | 7126 |
-| `drawWeather` | function | 7146 |
-| `drawArenaOverlay` | function | 7176 |
-| `pixelScaleValue` | function | 7200 |
-| `ensurePixelBuffer` | function | 7201 |
-| `installDrawImageCounter` | function | 7210 |
-| `pixelSnapCamera` | function | 7215 |
-| `render` | function | 7217 |
-| `view` | data | 7230 |
-| `list` | data | 7240 |
-| `buildMinimapBase` | function | 7299 |
-| `drawMinimapBaseLayer` | function | 7300 |
-| `dot` | arrow | 7312 |
-| `seenAt` | arrow | 7313 |
-| `drawMinimap` | function | 7333 |
-| `questStatus` | function | 7357 |
-| `questProgress` | function | 7365 |
-| `questGoal` | function | 7369 |
-| `rewardHTML` | function | 7380 |
-| `genBounty` | function | 7385 |
-| `DEMAND_POOL` | data | 7396 |
-| `ensureMarket` | function | 7397 |
-| `buyPrice` | function | 7398 |
-| `sellPrice` | function | 7399 |
-| `genStock` | function | 7404 |
-| `ensureStocks` | function | 7415 |
-| `getStock` | function | 7424 |
-| `fixedFor` | function | 7425 |
-| `upgradeCost` | function | 7426 |
-| `forgeCost` | function | 7427 |
-| `enchantCost` | function | 7428 |
-| `healCost` | arrow | 7429 |
-| `blessCost` | arrow | 7430 |
-| `respecCost` | arrow | 7431 |
-| `askConfirm` | function | 7437 |
-| `previous` | data | 7438 |
-| `resolveConfirm` | function | 7442 |
-| `showModal` | function | 7452 |
-| `closeModal` | function | 7458 |
-| `rerender` | function | 7459 |
-| `showStory` | function | 7474 |
-| `eqSlotHTML` | function | 7475 |
-| `invItemHTML` | function | 7480 |
-| `openInventory` | function | 7485 |
-| `essenceUiFilters` | data | 7502 |
-| `essenceUiCompare` | data | 7503 |
-| `essenceStatIsPercent` | function | 7504 |
-| `essenceStatValueText` | function | 7505 |
-| `essencePowerScore` | function | 7509 |
-| `essenceFilterInventory` | function | 7510 |
-| `rarityOrder` | data | 7519 |
-| `essenceCompareSource` | function | 7529 |
-| `essenceCompareCandidates` | function | 7535 |
-| `essenceCompareStatsHTML` | function | 7541 |
-| `keys` | data | 7542 |
-| `renderEssenceCompare` | function | 7546 |
-| `renderEssenceInventoryList` | function | 7557 |
-| `essenceCardHTML` | function | 7564 |
-| `openEssences` | function | 7572 |
-| `rarityOptions` | data | 7575 |
-| `bossOptions` | data | 7576 |
-| `statOptions` | data | 7577 |
-| `selectOptions` | arrow | 7578 |
-| `tiers` | data | 7584 |
-| `slots` | data | 7587 |
-| `setEssenceCompareTarget` | function | 7602 |
-| `compareEssence` | function | 7603 |
-| `compareSlotEssence` | function | 7604 |
-| `clearEssenceCompare` | function | 7605 |
-| `essenceUiFilter` | function | 7606 |
-| `clearEssenceFilters` | function | 7607 |
-| `absorbEssence` | function | 7609 |
-| `extractEssence` | function | 7615 |
-| `dismantleEssence` | function | 7627 |
-| `useEssenceActive` | function | 7636 |
-| `openStash` | function | 7660 |
-| `openQuests` | function | 7670 |
-| `skillNode` | function | 7691 |
-| `openMastery` | function | 7705 |
-| `masteryResetCost` | function | 7725 |
-| `resetMasteryAtTaren` | function | 7726 |
-| `openSkills` | function | 7736 |
-| `openStats` | function | 7758 |
-| `rows` | data | 7760 |
-| `openPause` | function | 7785 |
-| `openSupport` | function | 7797 |
-| `toggleFullscreen` | function | 7804 |
-| `quitGame` | function | 7807 |
-| `controlsLine` | function | 7808 |
-| `refreshControlsText` | function | 7812 |
-| `openHelp` | function | 7813 |
-| `openOptions` | function | 7825 |
-| `buildMapBase` | function | 7841 |
-| `questMarkers` | function | 7848 |
-| `openMap` | function | 7858 |
-| `ev` | arrow | 7870 |
-| `lbl` | arrow | 7875 |
-| `essenceCodexEntryKnown` | function | 7897 |
-| `essenceCodexCatalogRows` | function | 7898 |
-| `renderEssenceCodexCatalog` | function | 7907 |
-| `renderEssenceCodexSets` | function | 7921 |
-| `bonuses` | data | 7927 |
-| `renderEssenceCodexBossJournal` | function | 7931 |
-| `renderEssenceCodexHistory` | function | 7936 |
-| `ESSENCE_HUNTER_CONTRACTS` | data | 7941 |
-| `ESSENCE_COSMETICS` | data | 7947 |
-| `emptyEssenceHunter` | function | 7953 |
-| `normalizeEssenceHunter` | function | 7954 |
-| `essenceHunterProgress` | function | 7965 |
-| `grantEssenceCosmetic` | function | 7974 |
-| `claimEssenceHunterContract` | function | 7978 |
-| `equipEssenceCosmetic` | function | 7984 |
-| `renderEssenceHunter` | function | 7991 |
-| `renderEssenceCodex` | function | 8004 |
-| `setEssenceCodexSearch` | function | 8010 |
-| `setEssenceCodexFilter` | function | 8011 |
-| `openCodex` | function | 8013 |
-| `npcGreetHTML` | function | 8044 |
-| `questRows` | function | 8045 |
-| `openNPC` | function | 8058 |
-| `have` | arrow | 8158 |
-| `itemTip` | function | 8203 |
-| `tipFor` | function | 8224 |
-| `hideTip` | function | 8233 |
-| `addLog` | function | 8244 |
-| `notify` | function | 8251 |
-| `showBanner` | function | 8252 |
-| `BUFF_INFO` | data | 8257 |
-| `BUFF_ICON` | data | 8258 |
-| `buildHotbar` | function | 8259 |
-| `setCd` | function | 8271 |
-| `updateHUD` | function | 8277 |
-| `pts` | data | 8285 |
-| `pickEntry` | function | 8344 |
-| `G` | data | 8345 |
-| `drop` | arrow | 8371 |
-| `completeSale` | arrow | 8397 |
-| `en` | data | 8433 |
-| `finishRebind` | function | 8578 |
-| `loadRecords` | function | 8594 |
-| `storeRecords` | function | 8595 |
-| `fmtLong` | arrow | 8596 |
-| `heroEntry` | arrow | 8597 |
-| `updateRecords` | function | 8598 |
-| `submitTop` | function | 8606 |
-| `MEDALS` | data | 8617 |
-| `placeCell` | arrow | 8618 |
-| `heroCell` | arrow | 8619 |
-| `HERO_COLS` | data | 8620 |
-| `openRecords` | function | 8622 |
-| `tabBtn` | arrow | 8626 |
-| `SAVE_SLOT_KEYS` | data | 8683 |
-| `validSlot` | arrow | 8686 |
-| `readActiveSaveSlot` | function | 8687 |
-| `setActiveSaveSlot` | function | 8688 |
-| `isQuotaError` | function | 8693 |
-| `reportSaveError` | function | 8694 |
-| `finiteSaveNum` | function | 8698 |
-| `isPlainObject` | function | 8703 |
-| `own` | arrow | 8704 |
-| `hasClass` | arrow | 8705 |
-| `hasItem` | arrow | 8706 |
-| `cleanSaveTree` | function | 8707 |
-| `validateSaveEnvelope` | function | 8714 |
-| `parseSaveRaw` | function | 8723 |
-| `readSlotData` | function | 8727 |
-| `readSave` | function | 8765 |
-| `writeSaveSlotData` | function | 8766 |
-| `makeSaveSnapshot` | function | 8778 |
-| `saveGame` | function | 8783 |
-| `prepareSaveData` | function | 8793 |
-| `quests` | data | 8819 |
-| `migrateV2` | function | 8855 |
-| `ALIAS` | data | 8857 |
-| `toEntry` | arrow | 8858 |
-| `inv` | data | 8859 |
-| `normEntry` | function | 8875 |
-| `loadFromSave` | function | 8885 |
-| `skills` | data | 8889 |
-| `qs` | data | 8903 |
-| `cl` | data | 8905 |
-| `refreshLoadBtn` | function | 8933 |
-| `openSaveSlots` | function | 8939 |
-| `loadSaveSlot` | function | 8957 |
-| `run` | arrow | 8960 |
-| `saveCurrentToSlot` | function | 8969 |
-| `exportSaveSlot` | function | 8976 |
-| `chooseImportSlot` | function | 8987 |
-| `importSaveFile` | function | 8992 |
-| `startWorld` | function | 9013 |
-| `startNewGame` | function | 9026 |
-| `showGame` | function | 9034 |
-| `initAppearanceEditor` | function | 9040 |
-| `addChoice` | arrow | 9057 |
-| `initCreator` | function | 9067 |
-| `drawFallback` | arrow | 9088 |
-| `check` | function | 9152 |
-| `drawPreviews` | function | 9163 |
-| `webglPostStatusText` | function | 9206 |
-| `updateWebGLPostStatus` | function | 9212 |
-| `webglPostFallback` | function | 9216 |
-| `compileWebGLPostShader` | function | 9224 |
-| `initWebGLPost` | function | 9234 |
-| `resizeWebGLPost` | function | 9274 |
-| `syncWebGLPost` | function | 9296 |
-| `drawWebGLPost` | function | 9303 |
-| `bindWebGLPostEvents` | function | 9323 |
-| `resize` | function | 9338 |
-| `frame` | function | 9346 |
-| `MODAL_TOGGLES` | data | 9370 |
-| `doAction` | function | 9371 |
-| `onPress` | function | 9397 |
-| `initInput` | function | 9403 |
-| `autoPause` | arrow | 9419 |
-| `tips` | data | 9434 |
-| `startupNotice` | arrow | 9445 |
-| `stringify` | function | 9508 |
-| `entry` | data | 9515 |
-| `checks` | function | 9530 |
-| `inspectorData` | function | 9545 |
-| `itemView` | arrow | 9548 |
-| `equipment` | data | 9549 |
-| `inspectorText` | function | 9562 |
-| `labels` | data | 9565 |
-| `renderInspector` | function | 9578 |
-| `reportText` | function | 9584 |
-| `copyText` | function | 9611 |
-| `open` | function | 9621 |
-| `runChecks` | function | 9643 |
-| `load` | arrow | 9664 |
-| `preview` | data | 9671 |
+| `drawArenaCrowd` | function | 6434 |
+| `CL` | data | 6435 |
+| `drawTrialArenaSigil` | function | 6442 |
+| `colors` | data | 6445 |
+| `drawGroundDungeon` | function | 6463 |
+| `drawTelegraphs` | function | 6487 |
+| `drawZones` | function | 6533 |
+| `drawLoot` | function | 6545 |
+| `npcMarker` | function | 6569 |
+| `drawStage4HumanoidFinish` | function | 6578 |
+| `drawNPC` | function | 6600 |
+| `drawNPCLabels` | function | 6605 |
+| `placed` | data | 6607 |
+| `ENEMY_LOOKS` | data | 6636 |
+| `drawBossGroundFX` | function | 6654 |
+| `drawBossBodyFX` | function | 6676 |
+| `col` | data | 6696 |
+| `drawStage4CreatureFinish` | function | 6703 |
+| `drawEnemyBody` | function | 6736 |
+| `drawEnemy` | function | 6770 |
+| `drawAlly` | function | 6795 |
+| `drawCart` | function | 6811 |
+| `drawPrisonerCamp` | function | 6825 |
+| `drawPrisoner` | function | 6830 |
+| `drawStash` | function | 6837 |
+| `drawQuestMarkers` | function | 6841 |
+| `drawPlayer` | function | 6851 |
+| `drawHeroAccents` | function | 6883 |
+| `playerLook` | function | 6897 |
+| `drawSolid` | function | 6906 |
+| `drawProjectiles` | function | 6914 |
+| `drawFX` | function | 6950 |
+| `trace` | arrow | 7003 |
+| `drawParticles` | function | 7039 |
+| `drawTexts` | function | 7055 |
+| `drawLighting` | function | 7062 |
+| `light` | arrow | 7076 |
+| `drawParallaxFog` | function | 7109 |
+| `drawDepthAtmosphere` | function | 7135 |
+| `drawWeather` | function | 7155 |
+| `drawArenaOverlay` | function | 7185 |
+| `pixelScaleValue` | function | 7209 |
+| `ensurePixelBuffer` | function | 7210 |
+| `installDrawImageCounter` | function | 7219 |
+| `pixelSnapCamera` | function | 7224 |
+| `render` | function | 7226 |
+| `view` | data | 7239 |
+| `list` | data | 7249 |
+| `buildMinimapBase` | function | 7308 |
+| `drawMinimapBaseLayer` | function | 7309 |
+| `dot` | arrow | 7321 |
+| `seenAt` | arrow | 7322 |
+| `drawMinimap` | function | 7342 |
+| `questStatus` | function | 7366 |
+| `questProgress` | function | 7374 |
+| `questGoal` | function | 7378 |
+| `rewardHTML` | function | 7389 |
+| `genBounty` | function | 7394 |
+| `DEMAND_POOL` | data | 7405 |
+| `ensureMarket` | function | 7406 |
+| `buyPrice` | function | 7407 |
+| `sellPrice` | function | 7408 |
+| `genStock` | function | 7413 |
+| `ensureStocks` | function | 7424 |
+| `getStock` | function | 7433 |
+| `fixedFor` | function | 7434 |
+| `upgradeCost` | function | 7435 |
+| `forgeCost` | function | 7436 |
+| `enchantCost` | function | 7437 |
+| `healCost` | arrow | 7438 |
+| `blessCost` | arrow | 7439 |
+| `respecCost` | arrow | 7440 |
+| `askConfirm` | function | 7446 |
+| `previous` | data | 7447 |
+| `resolveConfirm` | function | 7451 |
+| `showModal` | function | 7461 |
+| `closeModal` | function | 7467 |
+| `rerender` | function | 7468 |
+| `showStory` | function | 7483 |
+| `eqSlotHTML` | function | 7484 |
+| `invItemHTML` | function | 7489 |
+| `openInventory` | function | 7494 |
+| `essenceUiFilters` | data | 7511 |
+| `essenceUiCompare` | data | 7512 |
+| `essenceStatIsPercent` | function | 7513 |
+| `essenceStatValueText` | function | 7514 |
+| `essencePowerScore` | function | 7518 |
+| `essenceFilterInventory` | function | 7519 |
+| `rarityOrder` | data | 7528 |
+| `essenceCompareSource` | function | 7538 |
+| `essenceCompareCandidates` | function | 7544 |
+| `essenceCompareStatsHTML` | function | 7550 |
+| `keys` | data | 7551 |
+| `renderEssenceCompare` | function | 7555 |
+| `renderEssenceInventoryList` | function | 7566 |
+| `essenceCardHTML` | function | 7573 |
+| `openEssences` | function | 7581 |
+| `rarityOptions` | data | 7584 |
+| `bossOptions` | data | 7585 |
+| `statOptions` | data | 7586 |
+| `selectOptions` | arrow | 7587 |
+| `tiers` | data | 7593 |
+| `slots` | data | 7596 |
+| `setEssenceCompareTarget` | function | 7611 |
+| `compareEssence` | function | 7612 |
+| `compareSlotEssence` | function | 7613 |
+| `clearEssenceCompare` | function | 7614 |
+| `essenceUiFilter` | function | 7615 |
+| `clearEssenceFilters` | function | 7616 |
+| `absorbEssence` | function | 7618 |
+| `extractEssence` | function | 7624 |
+| `dismantleEssence` | function | 7636 |
+| `useEssenceActive` | function | 7645 |
+| `openStash` | function | 7669 |
+| `openQuests` | function | 7679 |
+| `skillNode` | function | 7700 |
+| `openMastery` | function | 7714 |
+| `masteryResetCost` | function | 7734 |
+| `resetMasteryAtTaren` | function | 7735 |
+| `openSkills` | function | 7745 |
+| `openStats` | function | 7767 |
+| `rows` | data | 7769 |
+| `openPause` | function | 7794 |
+| `openSupport` | function | 7806 |
+| `toggleFullscreen` | function | 7813 |
+| `quitGame` | function | 7816 |
+| `controlsLine` | function | 7817 |
+| `refreshControlsText` | function | 7821 |
+| `openHelp` | function | 7822 |
+| `openOptions` | function | 7834 |
+| `buildMapBase` | function | 7850 |
+| `questMarkers` | function | 7857 |
+| `openMap` | function | 7867 |
+| `ev` | arrow | 7879 |
+| `lbl` | arrow | 7884 |
+| `essenceCodexEntryKnown` | function | 7906 |
+| `essenceCodexCatalogRows` | function | 7907 |
+| `renderEssenceCodexCatalog` | function | 7916 |
+| `renderEssenceCodexSets` | function | 7930 |
+| `bonuses` | data | 7936 |
+| `renderEssenceCodexBossJournal` | function | 7940 |
+| `renderEssenceCodexHistory` | function | 7945 |
+| `ESSENCE_HUNTER_CONTRACTS` | data | 7950 |
+| `ESSENCE_COSMETICS` | data | 7956 |
+| `emptyEssenceHunter` | function | 7962 |
+| `normalizeEssenceHunter` | function | 7963 |
+| `essenceHunterProgress` | function | 7974 |
+| `grantEssenceCosmetic` | function | 7983 |
+| `claimEssenceHunterContract` | function | 7987 |
+| `equipEssenceCosmetic` | function | 7993 |
+| `renderEssenceHunter` | function | 8000 |
+| `renderEssenceCodex` | function | 8013 |
+| `setEssenceCodexSearch` | function | 8019 |
+| `setEssenceCodexFilter` | function | 8020 |
+| `openCodex` | function | 8022 |
+| `npcGreetHTML` | function | 8053 |
+| `questRows` | function | 8054 |
+| `openNPC` | function | 8067 |
+| `have` | arrow | 8167 |
+| `itemTip` | function | 8212 |
+| `tipFor` | function | 8233 |
+| `hideTip` | function | 8242 |
+| `addLog` | function | 8253 |
+| `notify` | function | 8260 |
+| `showBanner` | function | 8261 |
+| `BUFF_INFO` | data | 8266 |
+| `BUFF_ICON` | data | 8267 |
+| `buildHotbar` | function | 8268 |
+| `setCd` | function | 8280 |
+| `updateHUD` | function | 8286 |
+| `pts` | data | 8294 |
+| `pickEntry` | function | 8353 |
+| `G` | data | 8354 |
+| `drop` | arrow | 8380 |
+| `completeSale` | arrow | 8406 |
+| `en` | data | 8442 |
+| `finishRebind` | function | 8587 |
+| `loadRecords` | function | 8603 |
+| `storeRecords` | function | 8604 |
+| `fmtLong` | arrow | 8605 |
+| `heroEntry` | arrow | 8606 |
+| `updateRecords` | function | 8607 |
+| `submitTop` | function | 8615 |
+| `MEDALS` | data | 8626 |
+| `placeCell` | arrow | 8627 |
+| `heroCell` | arrow | 8628 |
+| `HERO_COLS` | data | 8629 |
+| `openRecords` | function | 8631 |
+| `tabBtn` | arrow | 8635 |
+| `SAVE_SLOT_KEYS` | data | 8692 |
+| `validSlot` | arrow | 8695 |
+| `readActiveSaveSlot` | function | 8696 |
+| `setActiveSaveSlot` | function | 8697 |
+| `isQuotaError` | function | 8702 |
+| `reportSaveError` | function | 8703 |
+| `finiteSaveNum` | function | 8707 |
+| `isPlainObject` | function | 8712 |
+| `own` | arrow | 8713 |
+| `hasClass` | arrow | 8714 |
+| `hasItem` | arrow | 8715 |
+| `cleanSaveTree` | function | 8716 |
+| `validateSaveEnvelope` | function | 8723 |
+| `parseSaveRaw` | function | 8732 |
+| `readSlotData` | function | 8736 |
+| `readSave` | function | 8774 |
+| `writeSaveSlotData` | function | 8775 |
+| `makeSaveSnapshot` | function | 8787 |
+| `saveGame` | function | 8792 |
+| `prepareSaveData` | function | 8802 |
+| `quests` | data | 8828 |
+| `migrateV2` | function | 8864 |
+| `ALIAS` | data | 8866 |
+| `toEntry` | arrow | 8867 |
+| `inv` | data | 8868 |
+| `normEntry` | function | 8884 |
+| `loadFromSave` | function | 8894 |
+| `skills` | data | 8898 |
+| `qs` | data | 8912 |
+| `cl` | data | 8914 |
+| `refreshLoadBtn` | function | 8942 |
+| `openSaveSlots` | function | 8948 |
+| `loadSaveSlot` | function | 8966 |
+| `run` | arrow | 8969 |
+| `saveCurrentToSlot` | function | 8978 |
+| `exportSaveSlot` | function | 8985 |
+| `chooseImportSlot` | function | 8996 |
+| `importSaveFile` | function | 9001 |
+| `startWorld` | function | 9022 |
+| `startNewGame` | function | 9035 |
+| `showGame` | function | 9043 |
+| `initAppearanceEditor` | function | 9049 |
+| `addChoice` | arrow | 9066 |
+| `initCreator` | function | 9076 |
+| `drawFallback` | arrow | 9097 |
+| `check` | function | 9161 |
+| `drawPreviews` | function | 9172 |
+| `webglPostStatusText` | function | 9215 |
+| `updateWebGLPostStatus` | function | 9221 |
+| `webglPostFallback` | function | 9225 |
+| `compileWebGLPostShader` | function | 9233 |
+| `initWebGLPost` | function | 9243 |
+| `resizeWebGLPost` | function | 9283 |
+| `syncWebGLPost` | function | 9305 |
+| `drawWebGLPost` | function | 9312 |
+| `bindWebGLPostEvents` | function | 9332 |
+| `resize` | function | 9347 |
+| `frame` | function | 9355 |
+| `MODAL_TOGGLES` | data | 9379 |
+| `doAction` | function | 9380 |
+| `onPress` | function | 9406 |
+| `initInput` | function | 9412 |
+| `autoPause` | arrow | 9428 |
+| `tips` | data | 9443 |
+| `startupNotice` | arrow | 9454 |
+| `stringify` | function | 9517 |
+| `entry` | data | 9524 |
+| `checks` | function | 9539 |
+| `inspectorData` | function | 9554 |
+| `itemView` | arrow | 9557 |
+| `equipment` | data | 9558 |
+| `inspectorText` | function | 9571 |
+| `labels` | data | 9574 |
+| `renderInspector` | function | 9587 |
+| `reportText` | function | 9593 |
+| `copyText` | function | 9620 |
+| `open` | function | 9630 |
+| `runChecks` | function | 9652 |
+| `load` | arrow | 9673 |
+| `preview` | data | 9680 |
 
 Обновить: `npm run index`. Получить фрагмент: `npm run slice -- drawHumanoid`.

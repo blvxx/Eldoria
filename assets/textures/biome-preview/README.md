@@ -2,8 +2,8 @@
 
 These lossless WebP crops are used only by the optional `?biomeDetailPreview=1` mode:
 
-- `ground-flora-atlas.webp` — 240×288; cropped from `World_Textures/Nature/Grass/Vegetation.png`. The detail renderer uses the lower flora rows for green plants, reeds and dry vegetation.
-- `ground-rocks-atlas.webp` — 96×128; assembled from six 32×64 rock crops in `World_Textures/Nature/Rocks/Rocks.png`.
+- `ground-flora-atlas.webp` — 256×64; an 8×2 grid of individual transparent 32×32 cells cropped and centered from `World_Textures/Nature/Grass/Vegetation.png`. The top row contains green ground plants, reeds and a flower accent; the lower row contains dry/autumn variants.
+- `ground-rocks-atlas.webp` — 128×32; four standalone 32×32 boulder sprites cropped from `World_Textures/Nature/Rocks/Rocks.png`.
 - `shore-rock.webp` — 64×64; cropped from `World_Textures/Tilesets/Terrain/Decorations/Rocks in the Water/Water Rocks_01.png`.
 
 The preview draws details from tile coordinates using a deterministic hash. It does not create world entities or alter collision, movement, world generation, combat or saves. The normal game does not request these assets.

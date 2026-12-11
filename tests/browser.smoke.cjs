@@ -189,8 +189,8 @@ const {chromium}=require('playwright');
     shore:p.shoreLoaded&&[p.shore.naturalWidth,p.shore.naturalHeight]
    };
   });
-  if(JSON.stringify(biomeAssets.flora)!==JSON.stringify([240,288]))throw new Error('Unexpected flora atlas dimensions: '+JSON.stringify(biomeAssets));
-  if(JSON.stringify(biomeAssets.rocks)!==JSON.stringify([96,128]))throw new Error('Unexpected rocks atlas dimensions: '+JSON.stringify(biomeAssets));
+  if(JSON.stringify(biomeAssets.flora)!==JSON.stringify([256,64]))throw new Error('Unexpected flora atlas dimensions: '+JSON.stringify(biomeAssets));
+  if(JSON.stringify(biomeAssets.rocks)!==JSON.stringify([128,32]))throw new Error('Unexpected rocks atlas dimensions: '+JSON.stringify(biomeAssets));
   if(JSON.stringify(biomeAssets.shore)!==JSON.stringify([64,64]))throw new Error('Unexpected shoreline sprite dimensions: '+JSON.stringify(biomeAssets));
   if(biomeErrors.length)throw new Error(biomeErrors.join('\\n'));
   await biomePage.locator('#playerName').fill('Stage16 QA');
