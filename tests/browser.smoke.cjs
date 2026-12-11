@@ -201,7 +201,7 @@ const {chromium}=require('playwright');
   const biomeScenes=[
    {id:'main',x:2250,y:1000,expected:'flora'},
    {id:'swamp',x:2560,y:450,expected:'shore'},
-   {id:'ash',x:1050,y:400,expected:'rocks'}
+   {id:'ash',x:1050,y:400,expected:'ash'}
   ];
   for(const scene of biomeScenes){
    await biomePage.evaluate(({id,x,y})=>{
@@ -222,7 +222,9 @@ const {chromium}=require('playwright');
      shore:calls.filter(c=>c.url.includes('shore-rock.webp')).length
     };
    });
-   if(counts[scene.expected]===0)throw new Error('Stage 16 '+scene.id+' scene did not draw expected '+scene.expected+' details: '+JSON.stringify(counts));
+   if(scene.expected==='ash'){
+    if(counts.flora===0||counts.rocks===0)throw new Error('Stage 16 ash scene must draw dry flora and rocks: '+JSON.stringify(counts));
+   }else if(counts[scene.expected]===0)throw new Error('Stage 16 '+scene.id+' scene did not draw expected '+scene.expected+' details: '+JSON.stringify(counts));
    await biomePage.screenshot({path:'artifacts/biome-details-'+scene.id+'.png',fullPage:true});
    console.log('Stage 16 biome detail scene:',JSON.stringify({id:scene.id,counts}));
   }

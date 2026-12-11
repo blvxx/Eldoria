@@ -13,6 +13,7 @@ test('Stage 16 biome detail preview is opt-in and does not mutate world objects'
  assert.match(drawBody,/const biome=z\.id\|\|'main'/,'main overworld must remain the default biome when map id is absent');
  assert.match(drawBody,/biome==='swamp'/);
  assert.match(drawBody,/biome==='ash'/);
+ assert.match(drawBody,/tile===TILE\.DARK\|\|tile===TILE\.SAND\|\|tile===TILE\.GRASS/,'ash vegetation must be eligible on the grey ground layer');
  assert.match(drawBody,/stage16DetailHash\(c,r,/);
  assert.match(drawBody,/draw\(assets\.flora,col\*32,0,32,32/,'flora crops must use the true 32px sprite-cell grid');
  assert.match(drawBody,/draw\(assets\.rocks,sx,0,32,48/,'rock crops must use complete 32×48 sprite cells');

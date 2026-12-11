@@ -6400,7 +6400,7 @@ function drawStage16BiomeDetailPreview(z,cx,cy){
       continue;
     }
     if(biome==='ash'){
-      if((tile===TILE.DARK||tile===TILE.SAND||(transition&&tile===TILE.GRASS))&&roll<0.22){
+      if((tile===TILE.DARK||tile===TILE.SAND||tile===TILE.GRASS)&&roll<0.12){
         const col=8+Math.min(5,Math.floor(variant*6));
         draw(assets.flora,col*32,32,32,32,x+offsetX,y+offsetY,34,34,0.92);
       }else if(roll>0.95){
