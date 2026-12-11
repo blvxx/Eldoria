@@ -7259,6 +7259,47 @@ function drawDepthAtmosphere(){
     else if(z.id==='swamp'){ctx.fillStyle='rgba(36,83,64,0.035)';ctx.fillRect(0,0,W,H);}
   }
 }
+// Stage 21 — opt-in, theme-specific dungeon atmosphere; screen-space only.
+function drawStage21DungeonAtmosphere(){
+  const z=state.zone, preview=window.ELDORIA_DUNGEON_ATMOSPHERE_PREVIEW;
+  if(!preview||!preview.enabled||!z||z.kind!=='dungeon'||z.arena||z.classTrial||z.rift) return;
+  const palette=({
+    cave:{wash:'rgba(27,71,68,0.042)',edge:'rgba(97,184,158,0.16)',mote:'rgba(183,239,205,0.86)'},
+    crypt:{wash:'rgba(48,57,102,0.05)',edge:'rgba(124,145,226,0.18)',mote:'rgba(196,210,255,0.9)'},
+    lava:{wash:'rgba(105,49,28,0.045)',edge:'rgba(238,119,63,0.18)',mote:'rgba(255,197,137,0.92)'}
+  })[z.themeId];
+  if(!palette||!ctx.createRadialGradient) return;
+  const t=state.time||0, count=FL?3:(graphicsQualityLevel()===2?8:4);
+  ctx.save();
+  ctx.globalCompositeOperation='source-over';
+  ctx.globalAlpha=1;
+  ctx.fillStyle=palette.wash;
+  ctx.fillRect(0,0,W,H);
+  const radius=Math.max(W,H)*0.82;
+  const haze=ctx.createRadialGradient(W*0.52,H*0.48,Math.min(W,H)*0.15,W*0.52,H*0.48,radius);
+  haze.addColorStop(0,'rgba(0,0,0,0)');
+  haze.addColorStop(0.62,'rgba(0,0,0,0)');
+  haze.addColorStop(1,palette.edge);
+  ctx.fillStyle=haze;
+  ctx.fillRect(0,0,W,H);
+  ctx.globalCompositeOperation='screen';
+  for(let i=0;i<count;i++){
+    const phase=t*(0.24+(i%3)*0.07)+i*2.399;
+    const drift=(t*(4+(i%3)*2)+i*79)%(H+64);
+    const x=((i*137+Math.sin(phase)*46+t*(i%2?3:-2))%(W+64)+(W+64))%(W+64)-32;
+    const y=H+32-drift+Math.cos(phase*0.8)*16;
+    ctx.globalAlpha=0.16+0.13*(0.5+0.5*Math.sin(phase*1.7));
+    ctx.fillStyle=palette.mote;
+    ctx.beginPath();ctx.arc(x,y,1.1+(i%3)*0.45,0,TAU);ctx.fill();
+    if(z.themeId==='lava'){
+      ctx.globalAlpha*=0.42;
+      ctx.strokeStyle=palette.mote;ctx.lineWidth=0.8;
+      ctx.beginPath();ctx.moveTo(x,y+3);ctx.lineTo(x+Math.sin(phase)*2,y-2);ctx.stroke();
+    }
+  }
+  ctx.restore();
+}
+
 function drawWeather(){
   const z=state.zone; if(!z||z.kind!=='world') return;
   const w=state.weather.type, t=state.time;
@@ -7392,6 +7433,7 @@ function render(){
   ctx.restore();
   drawLighting();
   drawWeather();  drawDepthAtmosphere();
+  drawStage21DungeonAtmosphere();
   drawArenaOverlay();
   drawFishingUI();
   if(state.bloodMoon>state.time && z.kind==='world'){ ctx.fillStyle='rgba(140,0,0,0.16)'; ctx.fillRect(0,0,W,H); }
@@ -9904,6 +9946,15 @@ window.addEventListener('load',()=>{
  atlas.addEventListener('load',()=>{preview.atlas=atlas;preview.loaded=true;preview.ready=true;console.info('[Stage 20] Dungeon treasure/portal preview ready.');},{once:true});
  atlas.addEventListener('error',()=>{preview.ready=true;console.warn('[Stage 20] Dungeon interactables atlas failed to load; the regular renderer remains active.');},{once:true});
  atlas.src=new URL('assets/textures/dungeon-interactables-preview/dungeon-interactables-atlas.webp',document.baseURI).href;
+})();
+</script>
+
+<script id="eldoria-dungeon-atmosphere-preview-loader">
+// Stage 21 is a code-only visual preview; no additional assets or network requests.
+(function(){
+  const params=new URLSearchParams(location.search);
+  if(params.get('dungeonAtmospherePreview')!=='1') return;
+  window.ELDORIA_DUNGEON_ATMOSPHERE_PREVIEW={enabled:true};
 })();
 </script>
 </body>
