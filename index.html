@@ -926,12 +926,7 @@ CLASSES.bard.skills=[
  {id:'bardCrescendo',name:'Крещендо',icon:'🎼',type:'active',lvl:6,cost:26,cd:18,effect:'bardCrescendo',el:'sound',desc:'Волна музыки наносит урон и ненадолго дезориентирует врагов вокруг.'},
  {id:'bardRhythm',name:'Чувство ритма',icon:'🥁',type:'passive',stat:{speed:0.035,cdr:0.025},desc:'+3.5% скорости и −2.5% перезарядки за ранг.'}
 ];
-RESOURCES.ranger={name:'Концентрация',col:'#86b96b',max:100,desc:'Ресурс следопыта; базовая генерация использует проверенную систему Ци'};
-RESOURCES.paladin={name:'Вера',col:'#e4c66b',max:100,desc:'Ресурс паладина; базовая генерация использует проверенную систему Решимости'};
-RESOURCES.druid={name:'Природная энергия',col:'#6fbd79',max:100,desc:'Ресурс друида; базовая генерация использует проверенную систему Перегрева'};
-RESOURCES.warlock={name:'Осколки души',col:'#aa82cf',max:100,desc:'Ресурс чернокнижника; базовая генерация использует проверенную систему Перегрева'};
-RESOURCES.bard={name:'Вдохновение',col:'#e5b66e',max:100,desc:'Ресурс барда; базовая генерация использует проверенную систему Перегрева'};
-STARTER_WEAPON.ranger='bambooKatana';STARTER_WEAPON.paladin='woodMace';STARTER_WEAPON.druid='woodStaff';STARTER_WEAPON.warlock='woodStaff';STARTER_WEAPON.bard='woodStaff';
+
 // Стартовый герой не принадлежит боевому классу до 5-го уровня.
 CLASSES.traveler=JSON.parse(JSON.stringify(CLASSES.warrior));
 Object.assign(CLASSES.traveler,{name:'Путник',icon:'🧭',color:'#c7b58a',desc:'Начальный путь героя: базовые атаки без классовой специализации'});
@@ -939,8 +934,7 @@ CLASSES.traveler.base={maxHp:125,maxMana:75,atk:16,def:9,magAtk:7,magDef:8,speed
 CLASSES.traveler.grow={maxHp:11,maxMana:6,atk:2.1,def:1,magAtk:0.7,magDef:0.8};
 CLASSES.traveler.look={body:'#65717a',trim:'#b69a67',legs:'#39434a',skin:'#f0c8a0',hair:'#30251f',head:'',weapon:'rustySword'};
 CLASSES.traveler.skills=[];
-RESOURCES.traveler={name:'Без класса',col:'#c7b58a',max:100,desc:'Классовый ресурс откроется после выбора класса на 5-м уровне'};
-STARTER_WEAPON.traveler='rustySword';
+
 
 
 const SUBCLASS_LVL = 10;
@@ -1059,6 +1053,15 @@ const RESOURCES = {
   ninja:{name:'Ци',col:'#48c9b0',max:100,desc:'Копится в движении и от ударов. На 100 — следующий удар гарантированно критический'}
 };
 const STARTER_WEAPON = {warrior:'rustySword',tank:'woodMace',mage:'woodStaff',assassin:'dagger',ninja:'bambooKatana'};
+
+ // Дополнительные классы и Путник регистрируются только после объявления таблиц ресурсов и оружия.
+ RESOURCES.ranger={name:'Концентрация',col:'#86b96b',max:100,desc:'Ресурс следопыта; базовая генерация использует проверенную систему Ци'};
+ RESOURCES.paladin={name:'Вера',col:'#e4c66b',max:100,desc:'Ресурс паладина; базовая генерация использует проверенную систему Решимости'};
+ RESOURCES.druid={name:'Природная энергия',col:'#6fbd79',max:100,desc:'Ресурс друида; базовая генерация использует проверенную систему Перегрева'};
+ RESOURCES.warlock={name:'Осколки души',col:'#aa82cf',max:100,desc:'Ресурс чернокнижника; базовая генерация использует проверенную систему Перегрева'};
+ RESOURCES.bard={name:'Вдохновение',col:'#e5b66e',max:100,desc:'Ресурс барда; базовая генерация использует проверенную систему Перегрева'};
+ RESOURCES.traveler={name:'Без класса',col:'#c7b58a',max:100,desc:'Классовый ресурс откроется после выбора класса на 5-м уровне'};
+ STARTER_WEAPON.ranger='bambooKatana';STARTER_WEAPON.paladin='woodMace';STARTER_WEAPON.druid='woodStaff';STARTER_WEAPON.warlock='woodStaff';STARTER_WEAPON.bard='woodStaff';STARTER_WEAPON.traveler='rustySword';
 
 // ============================================================
 // ДАННЫЕ: ПРЕДМЕТЫ
