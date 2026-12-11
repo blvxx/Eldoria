@@ -70,7 +70,7 @@ const {chromium}=require('playwright');
    const original=CanvasRenderingContext2D.prototype.drawImage;
    CanvasRenderingContext2D.prototype.drawImage=function(image,...args){
     if(image&&typeof image.src==='string'&&image.src.includes('/assets/textures/tree-preview/')){
-     window.__eldoriaPreviewDrawCalls.push(image.src);
+     window.__eldoriaPreviewDrawCalls.push({url:image.src,sx:args[0],sy:args[1],sw:args[2],sh:args[3]});
     }
     return original.call(this,image,...args);
    };
@@ -101,12 +101,13 @@ const {chromium}=require('playwright');
    let best=null,bestScore=-1;
    for(const anchor of trees){
     const nearby=trees.filter(t=>Math.abs(t.x-anchor.x)<560&&Math.abs(t.y-anchor.y)<340);
-    const broadleaf=nearby.filter(t=>t.kind==='oak'||t.kind==='dead').length;
+    const oaks=nearby.filter(t=>t.kind==='oak').length;
+    const dead=nearby.filter(t=>t.kind==='dead').length;
     const conifers=nearby.filter(t=>t.kind==='pine').length;
-    const score=nearby.length+Math.min(broadleaf,conifers)*50;
-    if(broadleaf&&conifers&&score>bestScore){
+    const score=nearby.length+Math.min(oaks,conifers)*70+dead*0.1;
+    if(oaks&&conifers&&score>bestScore){
      bestScore=score;
-     best={x:anchor.x,y:anchor.y,count:nearby.length,broadleaf,conifers};
+     best={x:anchor.x,y:anchor.y,count:nearby.length,oaks,dead,conifers};
     }
    }
    if(!best)return {available:false,treeCount:trees.length};
@@ -120,11 +121,12 @@ const {chromium}=require('playwright');
   const previewDrawCounts=await treePreviewPage.evaluate(()=>{
    const calls=window.__eldoriaPreviewDrawCalls;
    return {
-    broadleaf:calls.filter(url=>url.includes('broadleaf-atlas.webp')).length,
-    conifers:calls.filter(url=>url.includes('conifers-atlas.webp')).length
+    oak:calls.filter(c=>c.url.includes('broadleaf-atlas.webp')&&c.sx<304).length,
+    dead:calls.filter(c=>c.url.includes('broadleaf-atlas.webp')&&c.sx===304).length,
+    conifers:calls.filter(c=>c.url.includes('conifers-atlas.webp')).length
    };
   });
-  if(previewDrawCounts.broadleaf===0||previewDrawCounts.conifers===0)throw new Error('Both tree atlases must be drawn in the forest scene: '+JSON.stringify({forestTarget,previewDrawCounts}));
+  if(previewDrawCounts.oak===0||previewDrawCounts.conifers===0)throw new Error('The green/autumn oak and conifer sprites must both be drawn in the forest scene: '+JSON.stringify({forestTarget,previewDrawCounts}));
   await treePreviewPage.screenshot({path:'artifacts/tree-texture-preview-world.png',fullPage:true});
   console.log('Stage 15 forest preview:',JSON.stringify({forestTarget,previewDrawCounts}));
   await treePreviewPage.close();
