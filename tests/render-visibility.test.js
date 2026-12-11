@@ -34,7 +34,10 @@ test('world campsites use the four-frame bonfire sprite with a safe fallback', (
   assert.match(html, /Math\.floor\(\(state\.time\|\|0\)\*10\)%4/);
   assert.match(html, /ctx\.imageSmoothingEnabled=false/);
   assert.match(html, /drawBonfireSprite\(x,y\+6,1\)/);
-  assert.match(html, /glowC\(x,y\+4\+Math\.sin\(state\.time\*10\)/);
+  assert.match(html, /const firePulse=Math\.sin\(state\.time\*11\+x\*\.013\)/);
+  assert.match(html, /ELDORIA_DYNAMIC_LIGHTING_PREVIEW/);
+  assert.match(html, /glowC\(x,y\+4\+firePulse\*1\.5,stage22\?9\+firePulse\*\.8:6/);
+  assert.match(html, /stage22\?24:16/);
 });
 
 test('regular oak trees use the pixel-art sprite with a procedural fallback', () => {

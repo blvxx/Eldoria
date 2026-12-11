@@ -7240,7 +7240,7 @@ function drawLighting(){
     if(state.escort) light(state.escort.x,state.escort.y-30,120,0.7);
   }
   else for(const d of z.decor)if(d.type==='mushroom'||d.type==='crystal'){const crystal=d.type==='crystal',lava=crystal&&z.themeId==='lava',pulse=stage22?Math.sin(now*3.5+d.x*.02+d.y*.013):0;light(d.x,d.y-10,stage22?60+pulse*7:60,stage22?0.6+pulse*.025:0.6);if(stage22)colorLight(d.x,d.y-12,lava?80:58,lava?[255,103,57]:crystal?[133,112,255]:[76,205,177],lava?0.19:0.14,lava?'crystal':'magic');}
-  for(const e of state.enemies){if(e.breathT>0){light(e.x+e.face*e.size*2.5,e.y-e.size*2,220,0.9);if(stage22)colorLight(e.x+e.face*e.size*2.5,e.y-e.size*2,100,[255,116,54],.18,'fire');}if(e.type==='lichCrystal')light(e.x,e.y-26,90,0.8);}
+  for(const e of z.enemies){if(e.breathT>0){light(e.x+e.face*e.size*2.5,e.y-e.size*2,220,0.9);if(stage22)colorLight(e.x+e.face*e.size*2.5,e.y-e.size*2,100,[255,116,54],.18,'fire');}if(e.type==='lichCrystal')light(e.x,e.y-26,90,0.8);}
   if(stage22&&z.kind==='world'&&z.id==='ash'&&z.tiles&&z.cols){
     let lavaCount=0;const c0=Math.max(0,Math.floor(cx/TS)-1),c1=Math.min(z.cols-1,Math.floor((cx+W/CAMERA_ZOOM)/TS)+1),r0=Math.max(0,Math.floor(cy/TS)-1),r1=Math.min(z.rows-1,Math.floor((cy+H/CAMERA_ZOOM)/TS)+1);
     for(let row=r0;row<=r1&&lavaCount<6;row++)for(let col=c0;col<=c1&&lavaCount<6;col++){if(z.tiles[row*z.cols+col]!==TILE.WATER)continue;const x=col*TS+32,y=row*TS+32,pulse=Math.sin(now*3.7+col*.19+row*.23);light(x,y,86+pulse*8,.42);colorLight(x,y,72+pulse*5,[255,104,48],.17,'lava');lavaCount++;}

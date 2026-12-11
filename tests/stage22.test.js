@@ -25,6 +25,8 @@ test('Stage 22 dynamic lighting is opt-in, bounded and reuses the existing Canva
  assert.match(lighting,/stats\.lavaTileLights/);
  assert.match(lighting,/z\.kind==='world'&&z\.id==='ash'/,'volcanic water illumination must use existing Ash world tiles');
  assert.match(lighting,/z\.themeId==='lava'/,'lava dungeon crystals receive a warm local light');
+ assert.match(lighting,/for\(const e of z\.enemies\)/,'enemy light sources must come from the active zone');
+ assert.doesNotMatch(lighting,/for\(const e of state\.enemies\)/,'there is no root state.enemies collection; use the zone collection');
  assert.doesNotMatch(lighting,/\b(?:random|Math\.random)\s*\(/,'rendering must not consume gameplay RNG');
  assert.doesNotMatch(lighting,/\.(?:push|pop|splice|sort)\s*\(/,'rendering must not mutate gameplay arrays');
  assert.doesNotMatch(lighting,/document\.createElement|makeCanvas\(/,'Stage 22 must reuse the existing light buffer');
