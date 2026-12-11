@@ -1,5 +1,10 @@
 # Отчёт тестирования
 
+## Последняя GitHub Actions проверка
+- Static checks: passed (npm test, генерация CODE_INDEX.md и проверка отсутствия diff).
+- Chromium smoke test: успешно пройден в предыдущем запуске после исправления TDZ; повторный прогон после обновления индекса выполняется.
+- Первый browser smoke test выявил `Cannot access 'RESOURCES' before initialization`; порядок инициализации исправлен, добавлен regression test.
+
 ## ChatGPT DevKit
 - Индексатор символов: локально проверен на DevKit HTML; найдено 792 объявления/таблицы.
 - Извлечение функции через slice: локальный тест пройден.
