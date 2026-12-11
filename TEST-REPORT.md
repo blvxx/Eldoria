@@ -133,4 +133,11 @@
 - Static coverage added for the opt-in flag, cave/crypt/lava palette mapping, deterministic particles, arena exclusions and no gameplay-state mutation.
 - Chromium coverage added to capture the actual Canvas theme-wash draw in Goblin Cave, Crypt, Dragon Lair and Ashen Vault.
 - The effect uses no additional image assets and should create no new network requests.
-- Final CI results and screenshot artifact will be appended after the Stage 21 branch workflow completes.
+- Tested head: `448cb76034bc776c899627f2ae78a30cafaaab34`.
+- GitHub Actions push run #165: Static checks and Browser smoke test passed — https://github.com/blvxx/Eldoria/actions/runs/48878396328.
+- GitHub Actions PR run #166: Static checks and Browser smoke test passed — https://github.com/blvxx/Eldoria/actions/runs/48878553436.
+- Static suite: 49/49 passed, 0 failures; `npm run index` found 826 symbols and `git diff --exit-code -- CODE_INDEX.md` passed.
+- Chromium confirmed the correct cave/crypt/lava theme wash in Goblin Cave, Crypt, Dragon Lair and Ashen Vault. The preview remains opt-in and does not request external assets.
+- The complete browser suite, including the real save → backup → reload → continue round-trip for format v4, passed.
+- [Stage 21 Chromium screenshots and smoke-test artifacts](https://github.com/blvxx/Eldoria/actions/runs/48878553436/artifacts/16570658424).
+- Owner-side visual review remains pending; Stage 21 stays opt-in until contrast, readability and frame cost are reviewed in a normal browser.
