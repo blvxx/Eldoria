@@ -10,7 +10,7 @@ if (!args.length || args.includes('--help')) {
 }
 const oi=args.indexOf('--out'), ri=args.indexOf('--refs');
 const output=oi>=0?args[oi+1]:null, refLimit=ri>=0?Math.max(0,Number(args[ri+1])||0):8;
-const symbols=args.filter((x,i)=>x!=='--out'&&x!=='--refs'&&i!==oi+1&&i!==ri+1);
+const symbols=args.filter((x,i)=>x!=='--out'&&x!=='--refs'&&!(oi>=0&&i===oi+1)&&!(ri>=0&&i===ri+1));
 if(!symbols.length) throw new Error('Provide at least one symbol.');
 const indexText=fs.readFileSync(path.join(root,'CODE_INDEX.md'),'utf8');
 const source=fs.readFileSync(path.join(root,'index.html'),'utf8');
