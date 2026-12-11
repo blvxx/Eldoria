@@ -57,3 +57,14 @@
 - The browser workflow also passed the real save → backup → reload → continue round-trip for save format v4.
 - The workflow artifact contains `tree-texture-preview-world.png` for visual review.
 - Not yet complete: owner-side manual review of the preview in a normal browser and verification of the individual source/author/license for the supplied texture assets. Preview therefore remains opt-in and PR #6 remains draft.
+
+
+## Stage 17 — dungeon floor and wall texture preview
+- Added a lossless 96×192 atlas with three 32×32 variants per surface/theme for cave, crypt and lava.
+- Static tests check the opt-in URL guard, supported theme mapping, fallback calls, atlas presence and non-mutation boundaries.
+- Chromium smoke test loads the opt-in atlas, starts a new game, enters all four dungeons and records actual floor and wall sprite draws for each.
+- The default browser run asserts that no request is made to `assets/textures/dungeon-preview/` without `?dungeonAssetPreview=1`.
+- GitHub Actions PR run #128: Static checks and Browser smoke test passed — https://github.com/blvxx/Eldoria/actions/runs/48855354686.
+- Chromium confirmed both floor and wall atlas draws in all four dungeons; the existing save v4 round-trip also passed.
+- Manual visual review by the project owner: pending.
+- Asset provenance/licensing: not verified per individual source file; keep preview opt-in pending confirmation.

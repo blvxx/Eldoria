@@ -3,10 +3,11 @@ const {chromium}=require('playwright');
  const browser=await chromium.launch({headless:true});
  try{
   const page=await browser.newPage(),errors=[];
-  const defaultTreeAssetRequests=[],defaultBiomeAssetRequests=[];
+  const defaultTreeAssetRequests=[],defaultBiomeAssetRequests=[],defaultDungeonAssetRequests=[];
   page.on('request',req=>{
    if(req.url().includes('/assets/textures/tree-preview/'))defaultTreeAssetRequests.push(req.url());
    if(req.url().includes('/assets/textures/biome-preview/'))defaultBiomeAssetRequests.push(req.url());
+   if(req.url().includes('/assets/textures/dungeon-preview/'))defaultDungeonAssetRequests.push(req.url());
   });
   page.on('pageerror',e=>errors.push(e.message));
   page.on('console',m=>{if(m.type()==='error')errors.push(m.text())});
@@ -15,6 +16,7 @@ const {chromium}=require('playwright');
   await page.waitForTimeout(1000);
   if(defaultTreeAssetRequests.length)throw new Error('Tree preview assets were requested without ?assetPreview=1');
   if(defaultBiomeAssetRequests.length)throw new Error('Biome detail assets were requested without ?biomeDetailPreview=1');
+  if(defaultDungeonAssetRequests.length)throw new Error('Dungeon preview assets were requested without ?dungeonAssetPreview=1');
   await page.waitForFunction(()=>window.__eldoriaWorldSprites&&window.__eldoriaWorldSprites.bonfireLoaded&&window.__eldoriaWorldSprites.oakLoaded&&window.__eldoriaWorldSprites.pineLoaded&&window.__eldoriaWorldSprites.bushLoaded&&window.__eldoriaWorldSprites.rockLoaded&&window.__eldoriaWorldSprites.flowerLoaded&&window.__eldoriaWorldSprites.housesLoaded&&window.__eldoriaWorldSprites.towerLoaded,null,{timeout:5000});
   const worldSpriteInfo=await page.evaluate(()=>({loaded:window.__eldoriaWorldSprites.bonfireLoaded,frame:window.__eldoriaWorldSprites.bonfireFrame,oakLoaded:window.__eldoriaWorldSprites.oakLoaded,pineLoaded:window.__eldoriaWorldSprites.pineLoaded,bushLoaded:window.__eldoriaWorldSprites.bushLoaded,rockLoaded:window.__eldoriaWorldSprites.rockLoaded,flowerLoaded:window.__eldoriaWorldSprites.flowerLoaded,housesLoaded:window.__eldoriaWorldSprites.housesLoaded,towerLoaded:window.__eldoriaWorldSprites.towerLoaded}));
   if(!worldSpriteInfo.loaded)throw new Error('Bonfire world sprite did not load');
@@ -229,6 +231,63 @@ const {chromium}=require('playwright');
    console.log('Stage 16 biome detail scene:',JSON.stringify({id:scene.id,counts}));
   }
   await biomePage.close();
+
+
+  // Stage 17 — render the real dungeon floor and wall cells for all four dungeons.
+  const dungeonPreviewPage=await browser.newPage(),dungeonPreviewErrors=[];
+  await dungeonPreviewPage.addInitScript(()=>{
+   window.__eldoriaDungeonPreviewDraws=[];
+   const original=CanvasRenderingContext2D.prototype.drawImage;
+   CanvasRenderingContext2D.prototype.drawImage=function(image,...args){
+    if(image&&typeof image.src==='string'&&image.src.includes('/assets/textures/dungeon-preview/')&&args.length>=8){
+     window.__eldoriaDungeonPreviewDraws.push({url:image.src,sx:args[0],sy:args[1],sw:args[2],sh:args[3]});
+    }
+    return original.call(this,image,...args);
+   };
+  });
+  dungeonPreviewPage.on('pageerror',e=>dungeonPreviewErrors.push(e.message));
+  dungeonPreviewPage.on('console',m=>{if(m.type()==='error')dungeonPreviewErrors.push(m.text())});
+  const dungeonPreviewResponse=await dungeonPreviewPage.goto('http://127.0.0.1:4173/?dungeonAssetPreview=1',{waitUntil:'domcontentloaded'});
+  if(!dungeonPreviewResponse||!dungeonPreviewResponse.ok())throw new Error('Dungeon preview URL failed to load');
+  await dungeonPreviewPage.waitForFunction(()=>window.ELDORIA_DUNGEON_TEXTURE_PREVIEW&&window.ELDORIA_DUNGEON_TEXTURE_PREVIEW.ready,null,{timeout:5000});
+  const dungeonAtlas=await dungeonPreviewPage.evaluate(()=>{
+   const p=window.ELDORIA_DUNGEON_TEXTURE_PREVIEW;
+   return {loaded:p.loaded,width:p.atlas&&p.atlas.naturalWidth,height:p.atlas&&p.atlas.naturalHeight};
+  });
+  if(!dungeonAtlas.loaded||dungeonAtlas.width!==96||dungeonAtlas.height!==192)throw new Error('Unexpected Stage 17 atlas dimensions/load state: '+JSON.stringify(dungeonAtlas));
+  await dungeonPreviewPage.locator('#playerName').fill('Stage17 QA');
+  await dungeonPreviewPage.locator('#startBtn').click();
+  await dungeonPreviewPage.locator('#game').waitFor({state:'visible',timeout:5000});
+  await dungeonPreviewPage.waitForTimeout(500);
+  if(await dungeonPreviewPage.locator('#modal').evaluate(el=>el.classList.contains('open')))await dungeonPreviewPage.keyboard.press('Escape');
+  const dungeonScenes=[
+   {id:'goblinCave',theme:'cave',row:0},
+   {id:'crypt',theme:'crypt',row:64},
+   {id:'dragonLair',theme:'lava',row:128},
+   {id:'ashenVault',theme:'lava',row:128}
+  ];
+  for(const scene of dungeonScenes){
+   await dungeonPreviewPage.evaluate(({id})=>{
+    enterDungeon(id,'normal');
+    state.player.x=state.dungeon.spawn.x;state.player.y=state.dungeon.spawn.y;
+    state.player.vx=0;state.player.vy=0;
+    snapCamera();
+    window.__eldoriaDungeonPreviewDraws.length=0;
+   },scene);
+   await dungeonPreviewPage.waitForTimeout(500);
+   const counts=await dungeonPreviewPage.evaluate(row=>{
+    const draws=window.__eldoriaDungeonPreviewDraws;
+    return {
+     floor:draws.filter(d=>d.sy===row&&d.sw===32&&d.sh===32).length,
+     wall:draws.filter(d=>d.sy===row+32&&d.sw===32&&d.sh===32).length
+    };
+   },scene.row);
+   if(!counts.floor||!counts.wall)throw new Error('Stage 17 '+scene.id+' did not draw both floor and wall atlas rows: '+JSON.stringify(counts));
+   await dungeonPreviewPage.screenshot({path:'artifacts/dungeon-preview-'+scene.id+'.png',fullPage:true});
+   console.log('Stage 17 dungeon preview:',JSON.stringify({id:scene.id,theme:scene.theme,counts}));
+  }
+  if(dungeonPreviewErrors.length)throw new Error(dungeonPreviewErrors.join('\\n'));
+  await dungeonPreviewPage.close();
 
   await page.screenshot({path:'artifacts/eldoria-smoke.png',fullPage:true}).catch(()=>{});
   console.log('PASS: game loads; creator, Dev Console, safe report and opt-in tree texture preview work');
