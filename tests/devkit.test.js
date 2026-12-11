@@ -38,3 +38,13 @@ test('HTML IDs are unique', () => {
   const duplicates = ids.filter((id, i) => ids.indexOf(id) !== i);
   assert.deepEqual([...new Set(duplicates)], []);
 });
+
+test('class resource and weapon extensions are initialized after their tables', () => {
+  const resourceDecl = html.indexOf('const RESOURCES =');
+  const weaponDecl = html.indexOf('const STARTER_WEAPON =');
+  const rangerResource = html.indexOf('RESOURCES.ranger=');
+  const travelerResource = html.indexOf('RESOURCES.traveler=');
+  const rangerWeapon = html.indexOf('STARTER_WEAPON.ranger=');
+  assert.ok(resourceDecl >= 0 && weaponDecl > resourceDecl);
+  assert.ok(rangerResource > weaponDecl && travelerResource > weaponDecl && rangerWeapon > weaponDecl);
+});
