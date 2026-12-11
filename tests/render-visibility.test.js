@@ -37,7 +37,7 @@ test('world campsites use the four-frame bonfire sprite with a safe fallback', (
   assert.match(html, /const firePulse=Math\.sin\(state\.time\*11\+x\*\.013\)/);
   assert.match(html, /const firePulse=Math\.sin\(state\.time\*11\+x\*\.013\), fireBob=stage22\?firePulse:Math\.sin\(state\.time\*10\)/);
   assert.match(html, /ELDORIA_DYNAMIC_LIGHTING_PREVIEW/);
-  assert.match(html, /glowC\(x,y\+4\+firePulse\*1\.5,stage22\?9\+firePulse\*\.8:6/);
+  assert.match(html, /glowC\(x,y\+4\+fireBob\*1\.5,stage22\?9\+firePulse\*\.8:6/);
   assert.match(html, /stage22\?24:16/);
 });
 
