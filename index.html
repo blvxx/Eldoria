@@ -6585,7 +6585,7 @@ function drawStage19DungeonArcaneProps(z,cx,cy){
     const bannerWanted=i===0||i===rooms.length-1||stage18DungeonPropHash(room,23)<0.62,bannerSpot=bannerWanted?stage18WallSpot(room,29):null;
     const rackWanted=i===0||i===1||(i>1&&i<rooms.length-1&&stage18DungeonPropHash(room,41)<0.22),rackSpot=rackWanted?stage18WallSpot(room,53,bannerSpot):null;
     if(i===1||stage19DungeonPropHash(room,31)<0.34){const shelfSpot=arcaneWallSpot(room,71,bannerSpot,rackSpot);if(shelfSpot)drawCell(shelfCell,shelfSpot.col*TS,shelfSpot.row*TS);}
-    if(i===1||stage19DungeonPropHash(room,47)<0.42){const a=Math.floor(stage19DungeonPropHash(room,59)*floorOptions.length),b=(a+1+Math.floor(stage19DungeonPropHash(room,73)*(floorOptions.length-1)))%floorOptions.length,x=(room.x+1)*TS,y=(room.y+room.h-2)*TS;drawCell(floorOptions[a],x,y);drawCell(floorOptions[b],x+TS,y);}
+    if(i===1||stage19DungeonPropHash(room,47)<0.42){const a=Math.floor(stage19DungeonPropHash(room,59)*floorOptions.length),b=(a+1+Math.floor(stage19DungeonPropHash(room,73)*(floorOptions.length-1)))%floorOptions.length,x=Math.round((room.cx+1)*TS),y=Math.round((room.cy+1)*TS);drawCell(floorOptions[a],x,y);drawCell(floorOptions[b],x+TS,y);}
   }
 }
 
