@@ -2594,13 +2594,18 @@ function drawDragon(x,y,s,an,f,col,breathing){
 // ГРАФИКА: ОКРУЖЕНИЕ
 // ============================================================
 function drawTreeSprite(t){
-  const image=eldoriaWorldSpriteAssets.oak;
-  if(!image.complete||image.naturalWidth!==52||image.naturalHeight!==96) return false;
+  const image=eldoriaWorldSpriteAssets.oakVariants;
+  if(!image.complete||image.naturalWidth!==104||image.naturalHeight!==192) return false;
+  // 2×2 atlas: green, autumn, dead, winter.
+  let sx=0,sy=0;
+  if(t.kind==='dead'){ sy=96; }
+  else if(t.winter||t.snow){ sx=52; sy=96; }
+  else if(t.autumn){ sx=52; }
   const scale=0.78*t.s,width=Math.round(52*scale),height=Math.round(96*scale);
   const smoothing=ctx.imageSmoothingEnabled;
   ctx.save();
   ctx.imageSmoothingEnabled=false;
-  ctx.drawImage(image,0,0,52,96,Math.round(t.x-width/2),Math.round(t.y-height),width,height);
+  ctx.drawImage(image,sx,sy,52,96,Math.round(t.x-width/2),Math.round(t.y-height),width,height);
   ctx.restore();
   ctx.imageSmoothingEnabled=smoothing;
   return true;
@@ -2616,8 +2621,8 @@ function drawTree(t){
     Math.abs(a.x-x)<39*s&&a.y<y+3*s&&a.y>y-104*s);
   ctx.save();
   if(hidesActor) ctx.globalAlpha*=0.34;
-  // Обычный дуб использует настоящий пиксельный спрайт; сезонные и особые деревья сохраняют старый renderer.
-  if(t.kind==='oak'&&!t.autumn&&drawTreeSprite(t)){ ctx.restore(); return; }
+  // Дубы используют варианты атласа по сезону; сухие деревья используют отдельный силуэт.
+  if((t.kind==='oak'||t.kind==='dead')&&drawTreeSprite(t)){ ctx.restore(); return; }
   if(t.kind==='pine'){
     // Ветвистый ствол и корни дают дереву читаемую опору.
     ctx.strokeStyle=C('#4b382d'); ctx.lineCap='round'; ctx.lineWidth=3.2*s;
@@ -3905,12 +3910,12 @@ const eldoriaWorldSpriteAssets = (() => {
   bonfire.src = 'assets/textures/bonfire/Bonfire_01-Sheet.png';
   bonfire.onload = () => console.debug('[DEBUG] World sprite loaded: bonfire');
   bonfire.onerror = () => console.warn('[DEBUG] World sprite unavailable: bonfire; keeping procedural campsite glow');
-  const oak = new Image();
-  oak.decoding = 'async';
-  oak.src = 'assets/textures/nature/oak.png';
-  oak.onload = () => console.debug('[DEBUG] World sprite loaded: oak tree');
-  oak.onerror = () => console.warn('[DEBUG] World sprite unavailable: oak tree; keeping procedural tree renderer');
-  return { bonfire, oak };
+  const oakVariants = new Image();
+  oakVariants.decoding = 'async';
+  oakVariants.src = 'assets/textures/nature/oak-variants.png';
+  oakVariants.onload = () => console.debug('[DEBUG] World sprite loaded: oak seasonal variants');
+  oakVariants.onerror = () => console.warn('[DEBUG] World sprite unavailable: oak variants; keeping procedural tree renderer');
+  return { bonfire, oakVariants };
 })();
 
 function drawBonfireSprite(x,y,scale=1){
@@ -3931,7 +3936,7 @@ function drawBonfireSprite(x,y,scale=1){
 window.__eldoriaWorldSprites = {
   get bonfireLoaded(){ const image=eldoriaWorldSpriteAssets.bonfire; return image.complete&&image.naturalWidth===128&&image.naturalHeight===32; },
   get bonfireFrame(){ return Math.floor((state.time||0)*10)%4; },
-  get oakLoaded(){ const image=eldoriaWorldSpriteAssets.oak; return image.complete&&image.naturalWidth===52&&image.naturalHeight===96; }
+  get oakLoaded(){ const image=eldoriaWorldSpriteAssets.oakVariants; return image.complete&&image.naturalWidth===104&&image.naturalHeight===192; }
 };
 
 function drawCampSite(c){
