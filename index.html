@@ -2029,22 +2029,22 @@ function shadow(x,y,rx,ry,a=0.3){
   ctx.restore();
 }
 function drawCastShadow(x,y,width,height,alpha=0.14){
-  const q=graphicsQualityLevel(); if(q===0||FL||!ctx.createLinearGradient) return;
+  const q=graphicsQualityLevel(),preview=window.ELDORIA_PARALLAX_PREVIEW,stage23=!!(preview&&preview.enabled&&state.zone&&state.zone.kind==='world'); if(q===0||FL||!ctx.createLinearGradient) return;
   const phase=(state.timeOfDay/DAY_LEN)*TAU;
-  const length=clamp(height*0.42,12,96)*(q===2?1:0.72);
-  const dx=-Math.cos(phase)*length, dy=clamp(-Math.sin(phase)*length*0.22,-16,16);
-  if(Math.abs(dx)+Math.abs(dy)<1) return;
+  const length=clamp(height*(stage23?0.56:0.42),12,stage23?132:96)*(q===2?1:0.72);
+  const dx=-Math.cos(phase)*length, dy=clamp(-Math.sin(phase)*length*0.22,-16,16); if(Math.abs(dx)+Math.abs(dy)<1) return;
   ctx.save();
-  ctx.globalAlpha=alpha*(q===2?1:0.68);
-  const grad=ctx.createLinearGradient(x,y,x+dx,y+dy);
-  grad.addColorStop(0,'rgba(3,5,8,0.38)');
-  grad.addColorStop(0.52,'rgba(3,5,8,0.18)');
-  grad.addColorStop(1,'rgba(3,5,8,0)');
-  ctx.fillStyle=grad; P();
-  ctx.moveTo(x-width*0.18,y);
+  if(stage23&&preview.stats&&preview.stats.shadowPasses<28&&ctx.createRadialGradient){
+    const sx=x+dx*.38,sy=y+dy*.38,spread=Math.max(width*.7,length*.64),soft=ctx.createRadialGradient(sx,sy,1,sx,sy,spread);
+    soft.addColorStop(0,'rgba(3,5,8,0.12)');
+    soft.addColorStop(0.58,'rgba(3,5,8,0.055)');soft.addColorStop(1,'rgba(3,5,8,0)');
+    ctx.globalAlpha=alpha*.72;ctx.fillStyle=soft;P();ctx.ellipse(sx,sy,spread,Math.max(3,spread*.22),Math.atan2(dy,dx),0,TAU);ctx.fill();preview.stats.shadowPasses++;
+  }
+  ctx.globalAlpha=alpha*(q===2?1:0.68); const grad=ctx.createLinearGradient(x,y,x+dx,y+dy);
+  grad.addColorStop(0,'rgba(3,5,8,0.38)');grad.addColorStop(0.52,'rgba(3,5,8,0.18)');grad.addColorStop(1,'rgba(3,5,8,0)');
+  ctx.fillStyle=grad; P(); ctx.moveTo(x-width*0.18,y);
   ctx.quadraticCurveTo(x+dx*0.16-width*0.34,y+dy*0.34,x+dx,y+dy);
-  ctx.quadraticCurveTo(x+dx*0.16+width*0.34,y+dy*0.34,x+width*0.18,y);
-  ctx.closePath(); ctx.fill(); ctx.restore();
+  ctx.quadraticCurveTo(x+dx*0.16+width*0.34,y+dy*0.34,x+width*0.18,y);ctx.closePath();ctx.fill();ctx.restore();
 }
 function glowC(x,y,r,col,blur){ ctx.save(); if(!FL&&graphicsQualityLevel()>0){ ctx.shadowColor=col; ctx.shadowBlur=blur*(graphicsQualityLevel()===2?1.12:0.82); } fillC(x,y,r,col); ctx.restore(); }
 function textOutlined(t,x,y,col,font){ ctx.font=font; ctx.textAlign='center'; ctx.textBaseline='middle'; ctx.lineWidth=3; ctx.strokeStyle='#000'; ctx.strokeText(t,x,y); ctx.fillStyle=col; ctx.fillText(t,x,y); }
@@ -7252,14 +7252,17 @@ function drawLighting(){
 function drawParallaxFog(cx,cy){
   const z=state.zone;
   if(!z||z.kind!=='world') return;
+  const preview=window.ELDORIA_PARALLAX_PREVIEW,stage23=!!(preview&&preview.enabled);
   const weather=state.weather&&state.weather.type||'clear';
-  const palette=z.id==='swamp'?[116,156,126]:z.id==='ash'?[194,112,76]:[126,153,178];
+  const ridgeTones={main:[[58,81,91],[39,60,67]],swamp:[[53,78,66],[34,56,48]],ash:[[103,68,59],[70,48,45]]};
+  const ridge=ridgeTones[z.id]||ridgeTones.main,palette=z.id==='swamp'?[116,156,126]:z.id==='ash'?[194,112,76]:[126,153,178];
   const density=(weather==='fog'?0.034:weather==='rain'||weather==='storm'?0.012:0.018);
   const t=state.time, count=weather==='fog'?4:3;
+  if(stage23){preview.stats.biome=z.id;preview.stats.backgroundLayers=0;preview.stats.foregroundLayers=0;preview.stats.shadowPasses=0;}
   ctx.save();
-  // Distant, slow parallax haze. Deterministic motion keeps rendering independent
-  // from gameplay random state and does not affect world coordinates.
+  // Distant, slow parallax haze and ridge silhouettes remain deterministic and visual-only.
   ctx.translate(cx*0.045,cy*0.045);
+  if(stage23){const tones=ridge,w=W/CAMERA_ZOOM,h=H/CAMERA_ZOOM;ctx.save();ctx.globalCompositeOperation='multiply';for(let layer=0;layer<2;layer++){const drift=cx*(layer===0?.12:.19),base=cy+h*(.25+layer*.095);ctx.globalAlpha=layer===0?.095:.13;ctx.fillStyle=`rgba(${tones[layer][0]},${tones[layer][1]},${tones[layer][2]},1)`;ctx.beginPath();ctx.moveTo(cx-180+drift,cy+h*.58);for(let n=0;n<=8;n++){const x=cx-180+drift+(w+360)*n/8,y=base+Math.sin(n*1.71+layer*1.37)*36+Math.sin(n*.61+layer*.91)*18;ctx.lineTo(x,y);}ctx.lineTo(cx+w+180+drift,cy+h*.58);ctx.closePath();ctx.fill();}preview.stats.backgroundLayers=2;ctx.restore();}
   ctx.globalCompositeOperation='screen';
   for(let i=0;i<count;i++){
     const phase=t*(0.028+i*0.009)+i*2.17;
@@ -7267,17 +7270,14 @@ function drawParallaxFog(cx,cy){
     const y=cy+H*(0.18+i*0.28)+Math.cos(phase*0.73)*22;
     const radius=Math.max(W,H)*(0.28+i*0.055);
     const fog=ctx.createRadialGradient(x,y,radius*0.04,x,y,radius);
-    fog.addColorStop(0,`rgba(${palette[0]},${palette[1]},${palette[2]},0)`);
-    fog.addColorStop(0.38,`rgba(${palette[0]},${palette[1]},${palette[2]},${density*0.38})`);
-    fog.addColorStop(0.72,`rgba(${palette[0]},${palette[1]},${palette[2]},${density})`);
-    fog.addColorStop(1,`rgba(${palette[0]},${palette[1]},${palette[2]},0)`);
+    fog.addColorStop(0,`rgba(${palette[0]},${palette[1]},${palette[2]},0)`);fog.addColorStop(0.38,`rgba(${palette[0]},${palette[1]},${palette[2]},${density*0.38})`);fog.addColorStop(0.72,`rgba(${palette[0]},${palette[1]},${palette[2]},${density})`);fog.addColorStop(1,`rgba(${palette[0]},${palette[1]},${palette[2]},0)`);
     ctx.fillStyle=fog; ctx.fillRect(cx-60,cy-60,W+120,H+120);
   }
   ctx.restore();
 }
 function drawDepthAtmosphere(){
   if(!state.zone) return;
-  const z=state.zone, world=z.kind==='world';
+  const z=state.zone,world=z.kind==='world',preview=window.ELDORIA_PARALLAX_PREVIEW,stage23=!!(preview&&preview.enabled&&world);
   const r=Math.max(W,H)*0.78;
   const g=ctx.createRadialGradient(W*0.5,H*0.46,Math.min(W,H)*0.2,W*0.5,H*0.46,r);
   g.addColorStop(0,'rgba(5,9,18,0)');
@@ -7292,7 +7292,7 @@ function drawDepthAtmosphere(){
     if(night>0.02){ctx.fillStyle=`rgba(20,35,70,${0.075*night})`;ctx.fillRect(0,0,W,H);}
     if(dawn>0.01||dusk>0.01){ctx.fillStyle=`rgba(232,142,91,${0.055*Math.max(dawn,dusk)})`;ctx.fillRect(0,0,W,H);}
     if(z.id==='ash'){ctx.fillStyle='rgba(102,45,31,0.035)';ctx.fillRect(0,0,W,H);}
-    else if(z.id==='swamp'){ctx.fillStyle='rgba(36,83,64,0.035)';ctx.fillRect(0,0,W,H);}
+    else if(z.id==='swamp'){ctx.fillStyle='rgba(36,83,64,0.035)';ctx.fillRect(0,0,W,H);} if(stage23){const tones={main:'#17251f',swamp:'#193229',ash:'#2c201d'},color=tones[z.id]||tones.main,shift=((state.camera.x*.055)%20+20)%20;ctx.save();ctx.translate(shift,0);ctx.globalAlpha=.16;ctx.fillStyle=color;ctx.beginPath();ctx.moveTo(-8,H);ctx.lineTo(-8,H-76);ctx.quadraticCurveTo(14,H-68,28,H-28);ctx.lineTo(42,H);ctx.closePath();ctx.fill();ctx.beginPath();ctx.moveTo(W+8,H);ctx.lineTo(W+8,H-90);ctx.quadraticCurveTo(W-20,H-72,W-38,H-24);ctx.lineTo(W-48,H);ctx.closePath();ctx.fill();if(z.id==='swamp'){ctx.strokeStyle='rgba(29,48,37,.62)';ctx.lineWidth=2;P();for(let i=0;i<5;i++){const x=8+i*12+shift;ctx.moveTo(x,H);ctx.quadraticCurveTo(x+4,H-34,x+((i%2)?-3:4),H-78-(i%3)*8);}ctx.stroke();}else if(z.id==='ash'){ctx.globalAlpha=.12;ctx.beginPath();ctx.moveTo(W-94,H);ctx.lineTo(W-72,H-50);ctx.lineTo(W-58,H-24);ctx.lineTo(W-34,H-86);ctx.lineTo(W-12,H);ctx.closePath();ctx.fill();}ctx.globalAlpha=.035;const fg=ctx.createLinearGradient(0,H*.82,0,H);fg.addColorStop(0,'rgba(0,0,0,0)');fg.addColorStop(1,color);ctx.fillStyle=fg;ctx.fillRect(0,H*.82,W,H*.18);ctx.restore();preview.stats.foregroundLayers=3;}
   }
 }
 // Stage 21 — opt-in, theme-specific dungeon atmosphere; screen-space only.
@@ -10001,6 +10001,10 @@ window.addEventListener('load',()=>{
   if(params.get('dynamicLightingPreview')!=='1') return;
   window.ELDORIA_DYNAMIC_LIGHTING_PREVIEW={enabled:true,stats:{coloredLights:0,torchLights:0,campfireLights:0,portalLights:0,fireLights:0,magicLights:0,crystalLights:0,lavaTileLights:0}};
 })();
+</script>
+<script id="eldoria-parallax-atmosphere-preview-loader">
+// Stage 23 is a code-only world rendering preview; standard sessions remain unchanged.
+window.ELDORIA_PARALLAX_PREVIEW={enabled:new URLSearchParams(location.search).get('parallaxAtmospherePreview')==='1',stats:{backgroundLayers:0,foregroundLayers:0,shadowPasses:0,biome:'main'}};
 </script>
 </body>
 </html>
