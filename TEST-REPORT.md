@@ -148,3 +148,10 @@
 - Chromium coverage added for torch lights in Goblin Cave/Crypt, crystal lighting in Dragon Lair and local illumination on existing Ash volcanic-water tiles.
 - Preview uses no image assets and makes no additional network requests.
 - Final CI results and screenshot artifact will be appended after the Stage 22 branch workflow completes.
+
+
+## Stage 23 — parallax and biome atmosphere preview
+- Static regression tests cover the opt-in URL guard, two background layers, three foreground layers, biome palettes, deterministic rendering, 28-pass shadow cap and no gameplay/save mutation.
+- Chromium smoke coverage checks the disabled default mode and captures the enabled preview in the main kingdom, swamp and Ash lands. The test moves the hero next to an existing tree to exercise real large-object shadow drawing.
+- Final push/PR CI results and screenshot artifact will be appended after the Stage 23 workflow completes.
+- Owner-side visual review remains pending; keep the preview opt-in until edge readability and frame cost are reviewed in a normal browser.
