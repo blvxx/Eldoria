@@ -6461,16 +6461,16 @@ function drawTrialArenaSigil(z){
   ctx.restore();
 }
 function drawGroundDungeon(z,cx,cy){
-  const T=TEX[z.themeId], cols=z.cols;
+  const T=TEX[z.themeId], cols=z.cols, preview=window.ELDORIA_DUNGEON_TEXTURE_PREVIEW, themeRow=({cave:0,crypt:1,lava:2})[z.themeId], drawAsset=(kind,c,r,x,y)=>{ if(!preview||!preview.enabled||!preview.ready||!preview.loaded||themeRow==null) return false; const variant=(c*7+r*13)%3, sy=themeRow*64+(kind==='wall'?32:0); ctx.save(); ctx.imageSmoothingEnabled=false; ctx.drawImage(preview.atlas,variant*32,sy,32,32,x,y,TS+1,TS+1); ctx.restore(); return true; };
   const c0=Math.max(0,Math.floor(cx/TS)), c1=Math.min(cols-1,Math.floor((cx+W)/TS)), r0=Math.max(0,Math.floor(cy/TS)), r1=Math.min(z.rows-1,Math.floor((cy+H)/TS));
   for(let r=r0;r<=r1;r++) for(let c=c0;c<=c1;c++){
     const t=z.tiles[r*cols+c], x=c*TS, y=r*TS;
     if(t===1){
-      ctx.drawImage(T.floor[(c*7+r*13)%3],x,y,TS+1,TS+1);
+      if(!drawAsset('floor',c,r,x,y)) ctx.drawImage(T.floor[(c*7+r*13)%3],x,y,TS+1,TS+1);
       if(r>0 && z.tiles[(r-1)*cols+c]===0){ ctx.fillStyle='rgba(0,0,0,0.38)'; ctx.fillRect(x,y,TS,14); }
     } else {
       const below=r<z.rows-1 && z.tiles[(r+1)*cols+c]===1;
-      ctx.drawImage(below?T.front:T.top,x,y,TS+1,TS+1);
+      if(!drawAsset('wall',c,r,x,y)) ctx.drawImage(below?T.front:T.top,x,y,TS+1,TS+1);
       if(!below){
         ctx.fillStyle=z.theme.rim;
         if(c>0 && z.tiles[r*cols+c-1]===1) ctx.fillRect(x,y,7,TS);
@@ -9725,6 +9725,27 @@ window.addEventListener('load',()=>{
     }
     console.info('[Stage 16] Biome ground detail preview ready.');
   });
+})();
+</script>
+
+<script id="eldoria-dungeon-asset-preview-loader">
+// Stage 17 preview is opt-in; the normal game never requests the dungeon atlas.
+(function(){
+  const params=new URLSearchParams(location.search);
+  if(params.get('dungeonAssetPreview')!=='1') return;
+  const preview={enabled:true,ready:false,loaded:false,atlas:null};
+  window.ELDORIA_DUNGEON_TEXTURE_PREVIEW=preview;
+  const atlas=new Image();
+  atlas.decoding='async';
+  atlas.addEventListener('load',()=>{
+    preview.atlas=atlas; preview.loaded=true; preview.ready=true;
+    console.info('[Stage 17] Dungeon texture preview ready.');
+  },{once:true});
+  atlas.addEventListener('error',()=>{
+    preview.ready=true;
+    console.warn('[Stage 17] Dungeon atlas failed to load; the original dungeon renderer remains active.');
+  },{once:true});
+  atlas.src=new URL('assets/textures/dungeon-preview/dungeon-tiles-atlas.webp',document.baseURI).href;
 })();
 </script>
 
