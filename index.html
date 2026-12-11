@@ -3890,6 +3890,7 @@ const eldoriaWorldSpriteAssets = (() => {
   bonfire.decoding = 'async';
   bonfire.src = 'assets/textures/bonfire/Bonfire_01-Sheet.png';
   bonfire.onload = () => console.debug('[DEBUG] World sprite loaded: bonfire');
+  bonfire.onerror = () => console.warn('[DEBUG] World sprite unavailable: bonfire; keeping procedural campsite glow');
   return { bonfire };
 })();
 
