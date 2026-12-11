@@ -9202,45 +9202,112 @@ window.addEventListener('load',()=>{
 <script id="eldoria-dev-console">
 (function(){
   const params=new URLSearchParams(location.search);
-  let panel=null, lines=[];
-  const enabled=()=>!!panel;
+  const qaMode=params.get('qa')||'';
+  const GAME_VERSION='1.5.4';
+  let panel=null, lines=[], lastError=null;
+  function stringify(value){
+    if(value instanceof Error) return value.stack||value.message;
+    if(typeof value==='string') return value;
+    try{const json=JSON.stringify(value);return json===undefined?String(value):json}catch(_){return String(value)}
+  }
   function add(level,args){
-    const msg=Array.from(args).map(x=>{try{return typeof x==='string'?x:JSON.stringify(x)}catch(_){return String(x)}}).join(' ');
-    lines.push({level,msg,time:new Date().toLocaleTimeString()}); if(lines.length>250)lines.shift();
-    if(panel){const row=document.createElement('div');row.className='eld-dev-row '+level;row.textContent='['+lines[lines.length-1].time+'] '+msg;panel.log.appendChild(row);panel.log.scrollTop=panel.log.scrollHeight;}
+    const msg=Array.from(args).map(stringify).join(' ');
+    const entry={level,msg,time:new Date().toISOString()};
+    lines.push(entry); if(lines.length>250)lines.shift();
+    if(level==='error')lastError=entry;
+    if(panel){
+      const row=document.createElement('div');row.className='eld-dev-row '+level;
+      row.textContent='['+new Date(entry.time).toLocaleTimeString()+'] '+level.toUpperCase()+' '+msg;
+      panel.log.appendChild(row);panel.log.scrollTop=panel.log.scrollHeight;
+    }
   }
-  ['error','warn'].forEach(level=>{const original=console[level].bind(console);console[level]=function(){add(level,arguments);original(...arguments)}});
-  window.addEventListener('error',e=>add('error',[e.message+' ('+e.filename+':'+e.lineno+')']));
+  ['error','warn'].forEach(level=>{
+    const original=console[level].bind(console);
+    console[level]=function(){add(level,arguments);original(...arguments)};
+  });
+  window.addEventListener('error',e=>add('error',[e.message+' ('+e.filename+':'+e.lineno+':'+e.colno+')',e.error||'']));
   window.addEventListener('unhandledrejection',e=>add('error',['Unhandled rejection:',e.reason]));
-  function open(){
-    if(panel){panel.root.style.display='block';return;}
-    const root=document.createElement('section');root.id='eld-dev-console';
-    root.innerHTML='<header><b>Эльдория · Dev Console</b><span><button data-act="check">Проверить</button><button data-act="copy">Копировать лог</button><button data-act="clear">Очистить</button><button data-act="hide">Скрыть</button></span></header><div class="eld-dev-status"></div><div class="eld-dev-log"></div>';
-    const style=document.createElement('style');style.textContent='#eld-dev-console{position:fixed;z-index:999999;left:12px;right:12px;bottom:12px;max-height:42vh;background:#080e18;color:#dce7f5;border:1px solid #d6ad58;border-radius:9px;box-shadow:0 8px 35px #000b;font:12px/1.45 Consolas,monospace}#eld-dev-console header{display:flex;justify-content:space-between;gap:8px;align-items:center;padding:8px 10px;background:#1d2b3d;position:sticky;top:0}#eld-dev-console button{margin-left:5px;background:#34465d;color:#fff;border:1px solid #71839a;border-radius:5px;padding:4px 8px;cursor:pointer}#eld-dev-console .eld-dev-status{padding:7px 10px;color:#e8c477}#eld-dev-console .eld-dev-log{padding:0 10px 10px;overflow:auto;max-height:27vh;white-space:pre-wrap;overflow-wrap:anywhere}#eld-dev-console .error{color:#ff8585}#eld-dev-console .warn{color:#ffd27a}';
-    document.head.appendChild(style);root.log=root.querySelector('.eld-dev-log');root.status=root.querySelector('.eld-dev-status');root.addEventListener('click',e=>{const a=e.target.dataset.act;if(a==='hide')root.style.display='none';if(a==='clear'){lines=[];root.log.textContent=''}if(a==='copy')navigator.clipboard?.writeText(lines.map(x=>x.time+' '+x.level+' '+x.msg).join('\n'));if(a==='check')runChecks()});
-    document.body.appendChild(root);panel={root,log:root.log,status:root.status};lines.forEach(x=>add(x.level,[x.msg]));runChecks();
-  }
-  function runChecks(){
-    if(!panel)return;
-    const races=document.querySelectorAll('#raceGrid [data-race]').length;
+  function checks(){
+    const races=document.querySelectorAll('#raceGrid [data-race],#raceGrid .race-choice').length;
     const canvas=document.getElementById('appearancePreview');
     const name=document.getElementById('playerName');
     const start=document.getElementById('startBtn');
-    const checks=[
-      ['Кнопки рас',races>=12,races+'/12'],
-      ['Canvas предпросмотра',!!canvas,canvas?canvas.width+'×'+canvas.height:'не найден'],
-      ['2D context',!!(canvas&&canvas.getContext('2d')), ''],
-      ['Поле имени',!!name, name?'найдено':'не найдено'],
-      ['Кнопка старта',!!start,start?'найдена':'не найдена'],
-      ['Класс не выбирается при создании',!document.querySelector('#creator select[name*=class],#creator [data-class-picker]'),'']
+    return [
+      {name:'Кнопки рас',ok:races>=12,detail:races+'/12'},
+      {name:'Canvas предпросмотра',ok:!!canvas,detail:canvas?canvas.width+'×'+canvas.height:'не найден'},
+      {name:'2D context',ok:!!(canvas&&canvas.getContext('2d')),detail:''},
+      {name:'Поле имени',ok:!!name,detail:name?'найдено':'не найдено'},
+      {name:'Кнопка старта',ok:!!start,detail:start?'найдена':'не найдена'},
+      {name:'Класс не выбирается при создании',ok:!document.querySelector('#creator select[name*=class],#creator [data-class-picker]'),detail:''}
     ];
-    panel.status.innerHTML=checks.map(c=>(c[1]?'✓ ':'✗ ')+c[0]+(c[2]?' — '+c[2]:'')).join(' · ');
-    checks.filter(c=>!c[1]).forEach(c=>add('warn',['Проверка не пройдена:',c[0]]));
+  }
+  function reportText(){
+    const result=checks();
+    const safeParams=new URLSearchParams();
+    if(params.has('debug'))safeParams.set('debug','1');
+    if(qaMode)safeParams.set('qa',qaMode);
+    return [
+      'ЭЛЬДОРИЯ — ОТЧЁТ ДИАГНОСТИКИ',
+      'Версия: '+GAME_VERSION,
+      'Дата: '+new Date().toISOString(),
+      'URL: '+location.origin+location.pathname+(safeParams.toString()?'?'+safeParams.toString():''),
+      'Экран: '+(window.state&&state.screen?state.screen:'не определён'),
+      'Устройство: '+navigator.userAgent,
+      'Viewport: '+window.innerWidth+'×'+window.innerHeight+'; DPR '+(window.devicePixelRatio||1),
+      'QA preset: '+(qaMode||'нет'),
+      '',
+      'ПРОВЕРКИ',
+      ...result.map(x=>(x.ok?'[OK] ':'[FAIL] ')+x.name+(x.detail?' — '+x.detail:'')),
+      '',
+      'ПОСЛЕДНЯЯ ОШИБКА',
+      lastError?(lastError.time+'\n'+lastError.msg):'Не зарегистрирована',
+      '',
+      'ЖУРНАЛ (последние 100 записей)',
+      ...(lines.slice(-100).map(x=>x.time+' ['+x.level.toUpperCase()+'] '+x.msg)),
+      '',
+      'Примечание: имя героя, содержимое сохранений и произвольные параметры URL в отчёт не включаются.'
+    ].join('\n');
+  }
+  async function copyText(value){
+    try{
+      if(navigator.clipboard&&window.isSecureContext){await navigator.clipboard.writeText(value);return true;}
+    }catch(_){}
+    const area=document.createElement('textarea');area.value=value;
+    area.setAttribute('readonly','');area.style.position='fixed';area.style.opacity='0';
+    document.body.appendChild(area);area.select();
+    let ok=false;try{ok=document.execCommand('copy')}catch(_){}
+    area.remove();return ok;
+  }
+  function open(){
+    if(panel){panel.root.style.display='block';return;}
+    const root=document.createElement('section');root.id='eld-dev-console';
+    root.innerHTML='<header><b>Эльдория · Dev Console</b><span><button data-act="check">Проверить</button><button data-act="report">Копировать отчёт</button><button data-act="copy">Копировать лог</button><button data-act="clear">Очистить</button><button data-act="hide">Скрыть</button></span></header><div class="eld-dev-status"></div><div class="eld-dev-log"></div><div class="eld-dev-feedback" aria-live="polite"></div>';
+    const style=document.createElement('style');style.textContent='#eld-dev-console{position:fixed;z-index:999999;left:12px;right:12px;bottom:12px;max-height:48vh;background:#080e18;color:#dce7f5;border:1px solid #d6ad58;border-radius:9px;box-shadow:0 8px 35px #000b;font:12px/1.45 Consolas,monospace}#eld-dev-console header{display:flex;justify-content:space-between;gap:8px;align-items:center;padding:8px 10px;background:#1d2b3d;position:sticky;top:0;flex-wrap:wrap}#eld-dev-console button{margin-left:5px;background:#34465d;color:#fff;border:1px solid #71839a;border-radius:5px;padding:4px 8px;cursor:pointer}#eld-dev-console .eld-dev-status{padding:7px 10px;color:#e8c477}#eld-dev-console .eld-dev-log{padding:0 10px 6px;overflow:auto;max-height:27vh;white-space:pre-wrap;overflow-wrap:anywhere}#eld-dev-console .eld-dev-row{padding:2px 0}#eld-dev-console .error{color:#ff8585}#eld-dev-console .warn{color:#ffd27a}#eld-dev-console .eld-dev-feedback{padding:4px 10px;color:#9fe0ad;min-height:1em}';
+    document.head.appendChild(style);root.log=root.querySelector('.eld-dev-log');root.status=root.querySelector('.eld-dev-status');root.feedback=root.querySelector('.eld-dev-feedback');
+    root.addEventListener('click',async e=>{
+      const a=e.target.closest('button')?.dataset.act;if(!a)return;
+      if(a==='hide')root.style.display='none';
+      if(a==='clear'){lines=[];lastError=null;root.log.textContent='';root.feedback.textContent='Журнал очищен.'}
+      if(a==='copy'){const ok=await copyText(lines.slice(-100).map(x=>x.time+' '+x.level+' '+x.msg).join('\n'));root.feedback.textContent=ok?'Журнал скопирован.':'Не удалось скопировать журнал.'}
+      if(a==='report'){const ok=await copyText(reportText());root.feedback.textContent=ok?'Отчёт скопирован. Отправь его вместе с описанием проблемы.':'Копирование не удалось — открой Dev Console и попробуй ещё раз.'}
+      if(a==='check')runChecks();
+    });
+    document.body.appendChild(root);panel={root,log:root.log,status:root.status,feedback:root.feedback};
+    const old=lines.slice();lines=[];old.forEach(x=>add(x.level,[x.msg]));
+    runChecks();
+  }
+  function runChecks(){
+    if(!panel)return;
+    const result=checks();
+    panel.status.textContent=result.map(x=>(x.ok?'✓ ':'✗ ')+x.name+(x.detail?' — '+x.detail:'')).join(' · ');
+    result.filter(x=>!x.ok).forEach(x=>add('warn',['Проверка не пройдена:',x.name]));
     add('info',['Диагностика завершена. Ошибок JS:',lines.filter(x=>x.level==='error').length]);
   }
-  window.EldoriaDev={open,check:runChecks,log:(...a)=>add('info',a)};
+  window.EldoriaDev={open,check:runChecks,log:(...a)=>add('info',a),report:reportText};
   document.addEventListener('keydown',e=>{if(e.key==='F2'){e.preventDefault();open()}});
-  if(params.has('debug'))open();
+  if(params.has('debug')||qaMode==='creator')open();
+  if(qaMode&&!['creator','appearance'].includes(qaMode))add('warn',['Неизвестный QA preset:',qaMode,'Доступно: creator, appearance']);
+  if(qaMode==='appearance')add('info',['QA preset appearance: выполнены безопасные проверки DOM/Canvas без изменения персонажа или сохранений.']);
 })();
 </script>
 
