@@ -3,11 +3,18 @@ const {chromium}=require('playwright');
  const browser=await chromium.launch({headless:true});
  try{
   const page=await browser.newPage(),errors=[];
+  const defaultTreeAssetRequests=[];
+  page.on('request',req=>{if(req.url().includes('/assets/textures/tree-preview/'))defaultTreeAssetRequests.push(req.url())});
   page.on('pageerror',e=>errors.push(e.message));
   page.on('console',m=>{if(m.type()==='error')errors.push(m.text())});
   const response=await page.goto('http://127.0.0.1:4173/',{waitUntil:'domcontentloaded'});
   if(!response||!response.ok())throw new Error('Game page failed to load');
   await page.waitForTimeout(1000);
+  if(defaultTreeAssetRequests.length)throw new Error('Tree preview assets were requested without ?assetPreview=1');
+  await page.waitForFunction(()=>window.__eldoriaWorldSprites&&window.__eldoriaWorldSprites.bonfireLoaded&&window.__eldoriaWorldSprites.oakLoaded&&window.__eldoriaWorldSprites.pineLoaded&&window.__eldoriaWorldSprites.bushLoaded&&window.__eldoriaWorldSprites.rockLoaded&&window.__eldoriaWorldSprites.flowerLoaded&&window.__eldoriaWorldSprites.housesLoaded&&window.__eldoriaWorldSprites.towerLoaded,null,{timeout:5000});
+  const worldSpriteInfo=await page.evaluate(()=>({loaded:window.__eldoriaWorldSprites.bonfireLoaded,frame:window.__eldoriaWorldSprites.bonfireFrame,oakLoaded:window.__eldoriaWorldSprites.oakLoaded,pineLoaded:window.__eldoriaWorldSprites.pineLoaded,bushLoaded:window.__eldoriaWorldSprites.bushLoaded,rockLoaded:window.__eldoriaWorldSprites.rockLoaded,flowerLoaded:window.__eldoriaWorldSprites.flowerLoaded,housesLoaded:window.__eldoriaWorldSprites.housesLoaded,towerLoaded:window.__eldoriaWorldSprites.towerLoaded}));
+  if(!worldSpriteInfo.loaded)throw new Error('Bonfire world sprite did not load');
+  if(worldSpriteInfo.frame<0||worldSpriteInfo.frame>3)throw new Error('Bonfire animation frame is out of range');
   if(await page.locator('body').count()!==1)throw new Error('Document body missing');
   if(await page.locator('canvas').count()===0)throw new Error('No Canvas element found');
   if(errors.length)throw new Error(errors.join('\n'));
@@ -42,7 +49,118 @@ const {chromium}=require('playwright');
   await debug.locator('#eld-dev-console .eld-dev-inspector-filter').fill('healthPotion');
   if(!await debug.locator('#eld-dev-console .eld-dev-inspector').isVisible())throw new Error('Inspector output is not visible');
   if(debugErrors.length)throw new Error(debugErrors.join('\n'));
+
+  const spritePage=await browser.newPage(),spriteErrors=[];
+  spritePage.on('pageerror',e=>spriteErrors.push(e.message));
+  spritePage.on('console',m=>{if(m.type()==='error')spriteErrors.push(m.text())});
+  const spriteResponse=await spritePage.goto('http://127.0.0.1:4173/tools/sprite-lab.html',{waitUntil:'domcontentloaded'});
+  if(!spriteResponse||!spriteResponse.ok())throw new Error('Sprite lab failed to load');
+  await spritePage.waitForFunction(()=>window.spriteLab&&window.spriteLab.ready);
+  const initialFrame=await spritePage.evaluate(()=>window.spriteLab.frame);
+  await spritePage.waitForFunction(frame=>window.spriteLab.frame!==frame,initialFrame,{timeout:1500});
+  const spriteInfo=await spritePage.evaluate(()=>({frame:window.spriteLab.frame,width:window.spriteLab.image.naturalWidth,height:window.spriteLab.image.naturalHeight}));
+  if(spriteInfo.width!==128||spriteInfo.height!==32)throw new Error('Unexpected bonfire sprite sheet size: '+JSON.stringify(spriteInfo));
+  if(spriteErrors.length)throw new Error(spriteErrors.join('\\n'));
+  await spritePage.screenshot({path:'artifacts/sprite-lab.png'}).catch(()=>{});
+  await spritePage.close();
+
+  const treePreviewPage=await browser.newPage(),treePreviewErrors=[];
+  await treePreviewPage.addInitScript(()=>{
+   window.__eldoriaPreviewDrawCalls=[];
+   const original=CanvasRenderingContext2D.prototype.drawImage;
+   CanvasRenderingContext2D.prototype.drawImage=function(image,...args){
+    if(image&&typeof image.src==='string'&&image.src.includes('/assets/textures/tree-preview/')&&args.length>=8){
+     const m=this.getTransform(),dx=args[4],dy=args[5],dw=args[6],dh=args[7];
+     const corners=[
+      [dx,dy],[dx+dw,dy],[dx,dy+dh],[dx+dw,dy+dh]
+     ].map(([x,y])=>({x:m.a*x+m.c*y+m.e,y:m.b*x+m.d*y+m.f}));
+     const xs=corners.map(p=>p.x),ys=corners.map(p=>p.y);
+     window.__eldoriaPreviewDrawCalls.push({
+      url:image.src,sx:args[0],sy:args[1],sw:args[2],sh:args[3],alpha:this.globalAlpha,
+      screen:{left:Math.min(...xs),top:Math.min(...ys),right:Math.max(...xs),bottom:Math.max(...ys)}
+     });
+    }
+    return original.call(this,image,...args);
+   };
+  });
+  treePreviewPage.on('pageerror',e=>treePreviewErrors.push(e.message));
+  treePreviewPage.on('console',m=>{if(m.type()==='error')treePreviewErrors.push(m.text())});
+  const treePreviewResponse=await treePreviewPage.goto('http://127.0.0.1:4173/?assetPreview=1',{waitUntil:'domcontentloaded'});
+  if(!treePreviewResponse||!treePreviewResponse.ok())throw new Error('Tree preview URL failed to load');
+  await treePreviewPage.waitForFunction(()=>window.ELDORIA_TREE_ASSET_PREVIEW&&window.ELDORIA_TREE_ASSET_PREVIEW.ready,null,{timeout:5000});
+  const treePreviewInfo=await treePreviewPage.evaluate(()=>{
+   const p=window.ELDORIA_TREE_ASSET_PREVIEW;
+   return {broadleafLoaded:p.broadleafLoaded,conifersLoaded:p.conifersLoaded,broadleaf:[p.broadleaf.naturalWidth,p.broadleaf.naturalHeight],conifers:[p.conifers.naturalWidth,p.conifers.naturalHeight]};
+  });
+  if(!treePreviewInfo.broadleafLoaded||treePreviewInfo.broadleaf[0]!==380||treePreviewInfo.broadleaf[1]!==128)throw new Error('Broadleaf preview atlas did not load at expected dimensions: '+JSON.stringify(treePreviewInfo));
+  if(!treePreviewInfo.conifersLoaded||treePreviewInfo.conifers[0]!==108||treePreviewInfo.conifers[1]!==103)throw new Error('Conifer preview atlas did not load at expected dimensions: '+JSON.stringify(treePreviewInfo));
+  if(treePreviewErrors.length)throw new Error(treePreviewErrors.join('\\n'));
+
+  // Exercise the real world renderer, not just image loading on the creator screen.
+  await treePreviewPage.locator('#playerName').fill('Stage15 QA');
+  await treePreviewPage.locator('#startBtn').click();
+  await treePreviewPage.locator('#game').waitFor({state:'visible',timeout:5000});
+  await treePreviewPage.waitForTimeout(600);
+  if(await treePreviewPage.locator('#modal').evaluate(el=>el.classList.contains('open'))){
+   await treePreviewPage.keyboard.press('Escape');
+  }
+  const forestTarget=await treePreviewPage.evaluate(()=>{
+   const trees=(state.zone&&state.zone.solids||[]).filter(o=>o.draw==='tree');
+   const anchors=trees.filter(t=>t.kind==='oak');
+   let best=null,bestScore=-1;
+   for(const anchor of anchors){
+    state.player.x=anchor.x;state.player.y=anchor.y;
+    state.player.vx=0;state.player.vy=0;
+    snapCamera();
+    const camera={x:state.camera.x,y:state.camera.y};
+    const project=t=>({
+     x:W/2+CAMERA_ZOOM*(t.x-W/2-camera.x),
+     y:H/2+CAMERA_ZOOM*(t.y-H/2-camera.y)
+    });
+    // Count only tree bases projected into the unobstructed central play area.
+    const visible=trees.filter(t=>{
+     const p=project(t);
+     return p.x>360&&p.x<1010&&p.y>180&&p.y<585;
+    });
+    const actors=[state.player,...(state.zone?.npcs||[]),...(state.zone?.enemies||[]),...(state.allies||[])];
+    const hidesActor=t=>actors.some(a=>a&&!a.dead&&a.alive!==false&&a.x!=null&&a.y!=null&&
+     Math.abs(a.x-t.x)<39*t.s&&a.y<t.y+3*t.s&&a.y>t.y-104*t.s);
+    const clearOaks=visible.filter(t=>t.kind==='oak'&&!hidesActor(t));
+    const clearPines=visible.filter(t=>t.kind==='pine'&&!hidesActor(t));
+    const score=Math.min(clearOaks.length,clearPines.length)*100+clearOaks.length+clearPines.length;
+    if(clearOaks.length&&clearPines.length&&score>bestScore){
+     bestScore=score;
+     best={x:anchor.x,y:anchor.y,oaks:clearOaks.length,conifers:clearPines.length,visibleTrees:visible.length,camera};
+    }
+   }
+   if(!best)return {available:false,treeCount:trees.length,oakAnchors:anchors.length};
+   state.player.x=best.x;state.player.y=best.y;
+   state.player.vx=0;state.player.vy=0;
+   snapCamera();
+   window.__eldoriaPreviewDrawCalls.length=0;
+   return {available:true,...best};
+  });
+  if(!forestTarget.available)throw new Error('No mixed oak/conifer cluster was found inside the visible forest frame: '+JSON.stringify(forestTarget));
+  await treePreviewPage.waitForTimeout(900);
+  const previewDrawCounts=await treePreviewPage.evaluate(()=>{
+   const inClearFrame=c=>{
+    const b=c.screen;
+    return b&&b.right>360&&b.left<1010&&b.bottom>180&&b.top<585;
+   };
+   const calls=window.__eldoriaPreviewDrawCalls.filter(inClearFrame);
+   return {
+    oak:calls.filter(c=>c.url.includes('broadleaf-atlas.webp')&&c.sx<304&&c.alpha>0.8).length,
+    oakFaded:calls.filter(c=>c.url.includes('broadleaf-atlas.webp')&&c.sx<304&&c.alpha<=0.8).length,
+    dead:calls.filter(c=>c.url.includes('broadleaf-atlas.webp')&&c.sx===304).length,
+    conifers:calls.filter(c=>c.url.includes('conifers-atlas.webp')&&c.alpha>0.8).length
+   };
+  });
+  if(previewDrawCounts.oak===0||previewDrawCounts.conifers===0)throw new Error('Both broadleaf and conifer sprites must be drawn inside the visible forest frame: '+JSON.stringify({forestTarget,previewDrawCounts}));
+  await treePreviewPage.screenshot({path:'artifacts/tree-texture-preview-world.png',fullPage:true});
+  console.log('Stage 15 forest preview:',JSON.stringify({forestTarget,previewDrawCounts}));
+  await treePreviewPage.close();
+
   await page.screenshot({path:'artifacts/eldoria-smoke.png',fullPage:true}).catch(()=>{});
-  console.log('PASS: game loads in Chromium; Dev Console, QA URL preset and safe report work');
+  console.log('PASS: game loads; creator, Dev Console, safe report and opt-in tree texture preview work');
  }finally{await browser.close()}
 })().catch(e=>{console.error(e);process.exit(1)});
