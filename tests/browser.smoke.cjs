@@ -547,12 +547,13 @@ const {chromium}=require('playwright');
      let crystal=(state.dungeon.decor||[]).find(d=>d.type==='crystal');
      if(!crystal){const room=state.dungeon.rooms[0];crystal={x:room.cx*TS+24,y:room.cy*TS+24,type:'crystal'};state.dungeon.decor.push(crystal);}
      state.player.x=crystal.x;state.player.y=crystal.y+48;
-    }else{state.player.x=state.dungeon.spawn.x;state.player.y=state.dungeon.spawn.y;}
+    }else{const torch=(state.dungeon.torches||[])[0];if(!torch)throw new Error('Stage 22 '+id+' dungeon is missing its existing torch fixture');state.player.x=torch.x+56;state.player.y=torch.y+88;}
     state.player.vx=0;state.player.vy=0;snapCamera();
    },scene);
    await dynamicLightingPage.waitForTimeout(450);
    const stats=await dynamicLightingPage.evaluate(()=>({...window.ELDORIA_DYNAMIC_LIGHTING_PREVIEW.stats}));
    if(stats.coloredLights<1)throw new Error('Stage 22 '+scene.id+' did not compose colored light accents: '+JSON.stringify(stats));
+   if(stats.coloredLights>20)throw new Error('Stage 22 exceeded the per-frame colored-light cap: '+JSON.stringify(stats));
    if(stats[scene.expect]<1)throw new Error('Stage 22 '+scene.id+' did not report its expected light sources '+scene.expect+': '+JSON.stringify(stats));
    await dynamicLightingPage.screenshot({path:'artifacts/dynamic-lighting-'+scene.id+'.png',fullPage:true});
    console.log('Stage 22 dungeon light pass:',JSON.stringify({id:scene.id,stats}));
