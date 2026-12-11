@@ -6486,6 +6486,7 @@ function drawGroundDungeon(z,cx,cy){
   for(const t of z.traps) if(t.x>cx-40&&t.x<cx+W+40&&t.y>cy-40&&t.y<cy+H+40) drawTrap(t);
 }
 // Stage 18 — opt-in wall props. Reads room geometry and wall cells only.
+// Stage 18 — opt-in wall props. Reads room geometry and wall cells only.
 function stage18DungeonPropHash(room,salt=0){
   let h=(Math.imul(room.x|0,374761393)^Math.imul(room.y|0,668265263)^Math.imul(room.w|0,2246822519)^Math.imul(room.h|0,3266489917)^Math.imul(salt|0,668265263))>>>0;
   h=Math.imul(h^(h>>>13),1274126177)>>>0;
@@ -6498,39 +6499,46 @@ function drawStage18DungeonWallProps(z,cx,cy){
   const bannerFrame=({lava:0,crypt:1,cave:2})[z.themeId];
   if(bannerFrame==null) return;
   const cols=z.cols||0, rows=z.rows||0, atlas=preview.atlas, rooms=z.rooms;
-  const findWallColumn=(room,wallRow,salt,exclude=-1)=>{
+  const findWallSpot=(room,salt,exclude=null)=>{
+    const wallRows=[(room.y|0)-1,(room.y|0)+(room.h|0)];
     const span=Math.max(0,(room.w|0)-2);
-    if(wallRow<0||wallRow>=rows||cols<1||span<1) return -1;
-    const start=Math.floor(stage18DungeonPropHash(room,salt)*span);
-    for(let step=0;step<span;step++){
-      const col=room.x+1+((start+step)%span);
-      if(col!==exclude&&z.tiles[wallRow*cols+col]===0) return col;
+    if(cols<1||span<1) return null;
+    const firstSide=Math.floor(stage18DungeonPropHash(room,salt+7)*2);
+    for(let side=0;side<2;side++){
+      const row=wallRows[(firstSide+side)%2];
+      if(row<0||row>=rows) continue;
+      const start=Math.floor(stage18DungeonPropHash(room,salt)*span);
+      for(let step=0;step<span;step++){
+        const col=room.x+1+((start+step)%span);
+        if(exclude&&exclude.row===row&&exclude.col===col) continue;
+        if(z.tiles[row*cols+col]===0) return {row,col};
+      }
     }
-    return -1;
+    return null;
   };
   for(let i=0;i<rooms.length;i++){
     const room=rooms[i]; if(!room) continue;
-    const wallRow=(room.y|0)-1, wallY=wallRow*TS;
-    if(wallRow<0||wallRow>=rows||wallY<cy-80||wallY>cy+H+80) continue;
+    const topY=((room.y|0)-1)*TS, bottomY=((room.y|0)+(room.h|0))*TS;
+    if(bottomY<cy-80||topY>cy+H+80) continue;
     if((room.x+room.w)*TS<cx-80||room.x*TS>cx+W+80) continue;
     const bannerWanted=i===0||i===rooms.length-1||stage18DungeonPropHash(room,23)<0.62;
-    let bannerCol=-1;
+    let bannerSpot=null;
     if(bannerWanted){
-      bannerCol=findWallColumn(room,wallRow,29);
-      if(bannerCol>=0){
-        const x=bannerCol*TS+32;
+      bannerSpot=findWallSpot(room,29);
+      if(bannerSpot){
+        const x=bannerSpot.col*TS+32, y=bannerSpot.row*TS;
         ctx.save(); ctx.imageSmoothingEnabled=false;
-        ctx.drawImage(atlas,bannerFrame*64+27,5,10,21,Math.round(x-10),Math.round(wallY+7),20,42);
+        ctx.drawImage(atlas,bannerFrame*64+27,5,10,21,Math.round(x-10),Math.round(y+7),20,42);
         ctx.restore();
       }
     }
     const rackWanted=i===0||i===1||(i>1&&i<rooms.length-1&&stage18DungeonPropHash(room,41)<0.22);
     if(rackWanted){
-      const rackCol=findWallColumn(room,wallRow,53,bannerCol);
-      if(rackCol>=0){
-        const x=rackCol*TS+32;
+      const rackSpot=findWallSpot(room,53,bannerSpot);
+      if(rackSpot){
+        const x=rackSpot.col*TS+32, y=rackSpot.row*TS;
         ctx.save(); ctx.imageSmoothingEnabled=false;
-        ctx.drawImage(atlas,197,5,54,22,Math.round(x-27),Math.round(wallY+12),54,22);
+        ctx.drawImage(atlas,197,5,54,22,Math.round(x-27),Math.round(y+12),54,22);
         ctx.restore();
       }
     }
