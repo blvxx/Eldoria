@@ -9251,7 +9251,7 @@ window.addEventListener('load',()=>{
       'Версия: '+GAME_VERSION,
       'Дата: '+new Date().toISOString(),
       'URL: '+location.origin+location.pathname+(safeParams.toString()?'?'+safeParams.toString():''),
-      'Экран: '+(window.state&&state.screen?state.screen:'не определён'),
+      'Экран: '+((typeof state!=='undefined'&&state.screen)?state.screen:'не определён'),
       'Устройство: '+navigator.userAgent,
       'Viewport: '+window.innerWidth+'×'+window.innerHeight+'; DPR '+(window.devicePixelRatio||1),
       'QA preset: '+(qaMode||'нет'),
@@ -9305,7 +9305,7 @@ window.addEventListener('load',()=>{
   }
   window.EldoriaDev={open,check:runChecks,log:(...a)=>add('info',a),report:reportText};
   document.addEventListener('keydown',e=>{if(e.key==='F2'){e.preventDefault();open()}});
-  if(params.has('debug')||qaMode==='creator')open();
+  if(params.has('debug')||['creator','appearance'].includes(qaMode))open();
   if(qaMode&&!['creator','appearance'].includes(qaMode))add('warn',['Неизвестный QA preset:',qaMode,'Доступно: creator, appearance']);
   if(qaMode==='appearance')add('info',['QA preset appearance: выполнены безопасные проверки DOM/Canvas без изменения персонажа или сохранений.']);
 })();
