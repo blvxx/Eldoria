@@ -8825,6 +8825,25 @@ function initCreator(){
       c.restore();
     };
     if(grid){
+      // Capture-phase delegation is the authoritative race selector.
+      grid.addEventListener('click',event=>{
+        const btn=event.target.closest('[data-race]');
+        if(!btn||!grid.contains(btn))return;
+        const id=btn.dataset.race,race=RACES[id];if(!race)return;
+        event.preventDefault();
+        state.selectedRace=id;
+        const appearance=state.creatorAppearance||defaultAppearance(id);
+        appearance.race=id;appearance.skinColor=race.skin;appearance.hairColor=race.hair;
+        state.creatorAppearance=appearance;
+        grid.querySelectorAll('[data-race]').forEach(x=>x.classList.toggle('active',x===btn));
+        if(raceDesc)raceDesc.textContent=race.desc||'';
+        if(raceDetails)raceDetails.innerHTML='<b>'+race.name+' — особенности:</b> '+(race.desc||'');
+        if(summary)summary.textContent=race.name+' · '+(appearance.hairStyle==='long'?'Длинная':appearance.hairStyle==='mohawk'?'Ирокез':'Короткая')+' причёска';
+        try{if(typeof state.renderAppearancePreview==='function')state.renderAppearancePreview();else drawFallback(race,appearance);}
+        catch(error){console.error('Не удалось обновить предпросмотр расы',error);drawFallback(race,appearance);}
+        const name=document.getElementById('playerName'),start=document.getElementById('startBtn');
+        if(start&&name)start.disabled=name.value.trim().length<2;
+      },true);
       grid.querySelectorAll('[data-race]').forEach(btn=>{
         btn.addEventListener('click',()=>{
           const id=btn.dataset.race,race=RACES[id];if(!race)return;
