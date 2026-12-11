@@ -14,3 +14,6 @@ Runtime use: ordinary oak trees select green or autumn art; dry/dead trees use t
 The archive's `README.md` states that the original authors' licenses permit commercial use in games. It does not include per-asset author names or the original license texts, so those should be added if the original source pack's attribution details become available.
 
 If the image fails to load, the game keeps its existing procedural tree renderer.
+
+
+`pine.png` is a 48×80 crop from `World_Textures/Nature/Trees/Model_02/Size_03.png` (top-middle cell, green conifer). It is used by trees with `kind === 'pine'`; if it fails to load, the procedural pine renderer remains available.
