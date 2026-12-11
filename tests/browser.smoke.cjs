@@ -11,7 +11,19 @@ const {chromium}=require('playwright');
   if(await page.locator('body').count()!==1)throw new Error('Document body missing');
   if(await page.locator('canvas').count()===0)throw new Error('No Canvas element found');
   if(errors.length)throw new Error(errors.join('\n'));
+
+  const debug=await browser.newPage();
+  const debugErrors=[];
+  debug.on('pageerror',e=>debugErrors.push(e.message));
+  await debug.goto('http://127.0.0.1:4173/?debug=1&qa=creator',{waitUntil:'domcontentloaded'});
+  await debug.waitForTimeout(500);
+  if(await debug.locator('#eld-dev-console').count()!==1)throw new Error('Dev Console did not open from debug URL');
+  const report=await debug.evaluate(()=>window.EldoriaDev.report());
+  if(!report.includes('ЭЛЬДОРИЯ — ОТЧЁТ ДИАГНОСТИКИ'))throw new Error('Diagnostic report header missing');
+  if(!report.includes('QA preset: creator'))throw new Error('QA preset was not recorded');
+  if(/playerName.*value|localStorage|SAVE_SLOT/i.test(report))throw new Error('Diagnostic report may contain private save data');
+  if(debugErrors.length)throw new Error(debugErrors.join('\n'));
   await page.screenshot({path:'artifacts/eldoria-smoke.png',fullPage:true}).catch(()=>{});
-  console.log('PASS: game loads in Chromium, Canvas exists, no uncaught browser errors');
+  console.log('PASS: game loads in Chromium; Dev Console, QA URL preset and safe report work');
  }finally{await browser.close()}
 })().catch(e=>{console.error(e);process.exit(1)});
