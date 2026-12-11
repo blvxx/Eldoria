@@ -6482,8 +6482,69 @@ function drawGroundDungeon(z,cx,cy){
   }
   if(z.arena){ ctx.strokeStyle='rgba(120,80,40,0.35)'; ctx.lineWidth=4; P(); ctx.ellipse(18*TS,14*TS,5*TS,3.6*TS,0,0,TAU); ctx.stroke(); P(); ctx.ellipse(18*TS,14*TS,1.4*TS,1*TS,0,0,TAU); ctx.stroke(); }
   if(z.classTrial||z.rift) drawTrialArenaSigil(z);
+  drawStage18DungeonWallProps(z,cx,cy);
   for(const t of z.traps) if(t.x>cx-40&&t.x<cx+W+40&&t.y>cy-40&&t.y<cy+H+40) drawTrap(t);
 }
+// Stage 18 — opt-in wall props. Reads room geometry and wall cells only.
+// Stage 18 — opt-in wall props. Reads room geometry and wall cells only.
+function stage18DungeonPropHash(room,salt=0){
+  let h=(Math.imul(room.x|0,374761393)^Math.imul(room.y|0,668265263)^Math.imul(room.w|0,2246822519)^Math.imul(room.h|0,3266489917)^Math.imul(salt|0,668265263))>>>0;
+  h=Math.imul(h^(h>>>13),1274126177)>>>0;
+  return ((h^(h>>>16))>>>0)/4294967296;
+}
+function drawStage18DungeonWallProps(z,cx,cy){
+  const preview=window.ELDORIA_DUNGEON_PROPS_PREVIEW;
+  if(!preview||!preview.enabled||!preview.ready||!preview.loaded||!preview.atlas||!z||z.kind!=='dungeon'||!z.tiles||!Array.isArray(z.rooms)) return;
+  if(z.arena||z.classTrial||z.rift) return;
+  const bannerFrame=({lava:0,crypt:1,cave:2})[z.themeId];
+  if(bannerFrame==null) return;
+  const cols=z.cols||0, rows=z.rows||0, atlas=preview.atlas, rooms=z.rooms;
+  const findWallSpot=(room,salt,exclude=null)=>{
+    const wallRows=[(room.y|0)-1,(room.y|0)+(room.h|0)];
+    const span=Math.max(0,(room.w|0)-2);
+    if(cols<1||span<1) return null;
+    const firstSide=Math.floor(stage18DungeonPropHash(room,salt+7)*2);
+    for(let side=0;side<2;side++){
+      const row=wallRows[(firstSide+side)%2];
+      if(row<0||row>=rows) continue;
+      const start=Math.floor(stage18DungeonPropHash(room,salt)*span);
+      for(let step=0;step<span;step++){
+        const col=room.x+1+((start+step)%span);
+        if(exclude&&exclude.row===row&&exclude.col===col) continue;
+        if(z.tiles[row*cols+col]===0) return {row,col};
+      }
+    }
+    return null;
+  };
+  for(let i=0;i<rooms.length;i++){
+    const room=rooms[i]; if(!room) continue;
+    const topY=((room.y|0)-1)*TS, bottomY=((room.y|0)+(room.h|0))*TS;
+    if(bottomY<cy-80||topY>cy+H+80) continue;
+    if((room.x+room.w)*TS<cx-80||room.x*TS>cx+W+80) continue;
+    const bannerWanted=i===0||i===rooms.length-1||stage18DungeonPropHash(room,23)<0.62;
+    let bannerSpot=null;
+    if(bannerWanted){
+      bannerSpot=findWallSpot(room,29);
+      if(bannerSpot){
+        const x=bannerSpot.col*TS+32, y=bannerSpot.row*TS;
+        ctx.save(); ctx.imageSmoothingEnabled=false;
+        ctx.drawImage(atlas,bannerFrame*64+27,5,10,21,Math.round(x-10),Math.round(y+7),20,42);
+        ctx.restore();
+      }
+    }
+    const rackWanted=i===0||i===1||(i>1&&i<rooms.length-1&&stage18DungeonPropHash(room,41)<0.22);
+    if(rackWanted){
+      const rackSpot=findWallSpot(room,53,bannerSpot);
+      if(rackSpot){
+        const x=rackSpot.col*TS+32, y=rackSpot.row*TS;
+        ctx.save(); ctx.imageSmoothingEnabled=false;
+        ctx.drawImage(atlas,197,5,54,22,Math.round(x-27),Math.round(y+12),54,22);
+        ctx.restore();
+      }
+    }
+  }
+}
+
 function drawTelegraphs(z){
   for(const e of z.enemies){
     if(e.dead) continue;
@@ -9746,6 +9807,28 @@ window.addEventListener('load',()=>{
     console.warn('[Stage 17] Dungeon atlas failed to load; the original dungeon renderer remains active.');
   },{once:true});
   atlas.src=new URL('assets/textures/dungeon-preview/dungeon-tiles-atlas.webp',document.baseURI).href;
+})();
+</script>
+
+
+<script id="eldoria-dungeon-props-preview-loader">
+// Stage 18 wall props are opt-in; regular sessions never request this atlas.
+(function(){
+  const params=new URLSearchParams(location.search);
+  if(params.get('dungeonPropsPreview')!=='1') return;
+  const preview={enabled:true,ready:false,loaded:false,atlas:null};
+  window.ELDORIA_DUNGEON_PROPS_PREVIEW=preview;
+  const atlas=new Image();
+  atlas.decoding='async';
+  atlas.addEventListener('load',()=>{
+    preview.atlas=atlas; preview.loaded=true; preview.ready=true;
+    console.info('[Stage 18] Dungeon wall props preview ready.');
+  },{once:true});
+  atlas.addEventListener('error',()=>{
+    preview.ready=true;
+    console.warn('[Stage 18] Dungeon wall props atlas failed to load; current procedural decoration remains active.');
+  },{once:true});
+  atlas.src=new URL('assets/textures/dungeon-props-preview/dungeon-wall-props.webp',document.baseURI).href;
 })();
 </script>
 
