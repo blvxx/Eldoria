@@ -1,7 +1,7 @@
 # Индекс кода Эльдории
 
 > Автоматически сгенерировано из `index.html`. Не редактировать вручную.
-> Строк: 9378; символов: 1055478; найдено символов: 800.
+> Строк: 9376; символов: 1054737; найдено символов: 800.
 
 ## Секции
 
@@ -115,12 +115,12 @@
 - L8399 — =
 - L8729 — =
 - L8731 — =
-- L8883 — =
-- L8888 — =
+- L8881 — =
+- L8886 — =
+- L9084 — =
 - L9086 — =
-- L9088 — =
+- L9156 — =
 - L9158 — =
-- L9160 — =
 
 ## Символы
 
@@ -891,40 +891,40 @@
 | `showGame` | function | 8753 |
 | `initAppearanceEditor` | function | 8759 |
 | `addChoice` | arrow | 8776 |
-| `initCreator` | function | 8786 |
-| `drawFallback` | arrow | 8807 |
-| `check` | function | 8871 |
-| `drawPreviews` | function | 8882 |
-| `webglPostStatusText` | function | 8925 |
-| `updateWebGLPostStatus` | function | 8931 |
-| `webglPostFallback` | function | 8935 |
-| `compileWebGLPostShader` | function | 8943 |
-| `initWebGLPost` | function | 8953 |
-| `resizeWebGLPost` | function | 8993 |
-| `syncWebGLPost` | function | 9015 |
-| `drawWebGLPost` | function | 9022 |
-| `bindWebGLPostEvents` | function | 9042 |
-| `resize` | function | 9057 |
-| `frame` | function | 9065 |
-| `MODAL_TOGGLES` | data | 9089 |
-| `doAction` | function | 9090 |
-| `onPress` | function | 9116 |
-| `initInput` | function | 9122 |
-| `autoPause` | arrow | 9138 |
-| `tips` | data | 9153 |
-| `startupNotice` | arrow | 9164 |
-| `stringify` | function | 9227 |
-| `entry` | data | 9234 |
-| `checks` | function | 9249 |
-| `inspectorData` | function | 9264 |
-| `itemView` | arrow | 9267 |
-| `equipment` | data | 9268 |
-| `inspectorText` | function | 9281 |
-| `labels` | data | 9284 |
-| `renderInspector` | function | 9297 |
-| `reportText` | function | 9303 |
-| `copyText` | function | 9330 |
-| `open` | function | 9340 |
-| `runChecks` | function | 9362 |
+| `initCreator` | function | 8784 |
+| `drawFallback` | arrow | 8805 |
+| `check` | function | 8869 |
+| `drawPreviews` | function | 8880 |
+| `webglPostStatusText` | function | 8923 |
+| `updateWebGLPostStatus` | function | 8929 |
+| `webglPostFallback` | function | 8933 |
+| `compileWebGLPostShader` | function | 8941 |
+| `initWebGLPost` | function | 8951 |
+| `resizeWebGLPost` | function | 8991 |
+| `syncWebGLPost` | function | 9013 |
+| `drawWebGLPost` | function | 9020 |
+| `bindWebGLPostEvents` | function | 9040 |
+| `resize` | function | 9055 |
+| `frame` | function | 9063 |
+| `MODAL_TOGGLES` | data | 9087 |
+| `doAction` | function | 9088 |
+| `onPress` | function | 9114 |
+| `initInput` | function | 9120 |
+| `autoPause` | arrow | 9136 |
+| `tips` | data | 9151 |
+| `startupNotice` | arrow | 9162 |
+| `stringify` | function | 9225 |
+| `entry` | data | 9232 |
+| `checks` | function | 9247 |
+| `inspectorData` | function | 9262 |
+| `itemView` | arrow | 9265 |
+| `equipment` | data | 9266 |
+| `inspectorText` | function | 9279 |
+| `labels` | data | 9282 |
+| `renderInspector` | function | 9295 |
+| `reportText` | function | 9301 |
+| `copyText` | function | 9328 |
+| `open` | function | 9338 |
+| `runChecks` | function | 9360 |
 
 Обновить: `npm run index`. Получить фрагмент: `npm run slice -- drawHumanoid`.
