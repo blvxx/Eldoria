@@ -17,7 +17,7 @@ const source=fs.readFileSync(path.join(root,'index.html'),'utf8');
 const lines=source.split(/\r?\n/), entries=new Map();
 for(const line of indexText.split(/\r?\n/)){
  const p=line.split('|').map(x=>x.trim());
- if(p.length===4&&/^\d+$/.test(p[3])) entries.set(p[1].replace(/^`|`$/g,''),{kind:p[2],line:Number(p[3])});
+ if(p.length===5&&/^\d+$/.test(p[3])) entries.set(p[1].replace(/^`|`$/g,''),{kind:p[2],line:Number(p[3])});
 }
 function startLine(name){
  const e=entries.get(name);
