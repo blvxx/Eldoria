@@ -1,7 +1,7 @@
 # Индекс кода Эльдории
 
 > Автоматически сгенерировано из `index.html`. Не редактировать вручную.
-> Строк: 10006; символов: 1092887; найдено символов: 827.
+> Строк: 10010; символов: 1095995; найдено символов: 828.
 
 ## Секции
 
@@ -723,6 +723,7 @@
 | `light` | arrow | 7196 |
 | `colorLight` | arrow | 7204 |
 | `drawParallaxFog` | function | 7252 |
+| `ridgeTones` | data | 7257 |
 | `drawDepthAtmosphere` | function | 7278 |
 | `drawStage21DungeonAtmosphere` | function | 7299 |
 | `drawWeather` | function | 7339 |
