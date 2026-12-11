@@ -3,12 +3,13 @@ const {chromium}=require('playwright');
  const browser=await chromium.launch({headless:true});
  try{
   const page=await browser.newPage(),errors=[];
-  const defaultTreeAssetRequests=[],defaultBiomeAssetRequests=[],defaultDungeonAssetRequests=[],defaultDungeonPropsAssetRequests=[];
+  const defaultTreeAssetRequests=[],defaultBiomeAssetRequests=[],defaultDungeonAssetRequests=[],defaultDungeonPropsAssetRequests=[],defaultDungeonArcaneAssetRequests=[];
   page.on('request',req=>{
    if(req.url().includes('/assets/textures/tree-preview/'))defaultTreeAssetRequests.push(req.url());
    if(req.url().includes('/assets/textures/biome-preview/'))defaultBiomeAssetRequests.push(req.url());
    if(req.url().includes('/assets/textures/dungeon-preview/'))defaultDungeonAssetRequests.push(req.url());
    if(req.url().includes('/assets/textures/dungeon-props-preview/'))defaultDungeonPropsAssetRequests.push(req.url());
+   if(req.url().includes('/assets/textures/dungeon-arcane-preview/'))defaultDungeonArcaneAssetRequests.push(req.url());
   });
   page.on('pageerror',e=>errors.push(e.message));
   page.on('console',m=>{if(m.type()==='error')errors.push(m.text())});
@@ -19,6 +20,7 @@ const {chromium}=require('playwright');
   if(defaultBiomeAssetRequests.length)throw new Error('Biome detail assets were requested without ?biomeDetailPreview=1');
   if(defaultDungeonAssetRequests.length)throw new Error('Dungeon preview assets were requested without ?dungeonAssetPreview=1');
   if(defaultDungeonPropsAssetRequests.length)throw new Error('Dungeon wall props preview assets were requested without ?dungeonPropsPreview=1');
+  if(defaultDungeonArcaneAssetRequests.length)throw new Error('Arcane dungeon props preview assets were requested without ?dungeonArcanePreview=1');
   await page.waitForFunction(()=>window.__eldoriaWorldSprites&&window.__eldoriaWorldSprites.bonfireLoaded&&window.__eldoriaWorldSprites.oakLoaded&&window.__eldoriaWorldSprites.pineLoaded&&window.__eldoriaWorldSprites.bushLoaded&&window.__eldoriaWorldSprites.rockLoaded&&window.__eldoriaWorldSprites.flowerLoaded&&window.__eldoriaWorldSprites.housesLoaded&&window.__eldoriaWorldSprites.towerLoaded,null,{timeout:5000});
   const worldSpriteInfo=await page.evaluate(()=>({loaded:window.__eldoriaWorldSprites.bonfireLoaded,frame:window.__eldoriaWorldSprites.bonfireFrame,oakLoaded:window.__eldoriaWorldSprites.oakLoaded,pineLoaded:window.__eldoriaWorldSprites.pineLoaded,bushLoaded:window.__eldoriaWorldSprites.bushLoaded,rockLoaded:window.__eldoriaWorldSprites.rockLoaded,flowerLoaded:window.__eldoriaWorldSprites.flowerLoaded,housesLoaded:window.__eldoriaWorldSprites.housesLoaded,towerLoaded:window.__eldoriaWorldSprites.towerLoaded}));
   if(!worldSpriteInfo.loaded)throw new Error('Bonfire world sprite did not load');
@@ -345,6 +347,61 @@ const {chromium}=require('playwright');
   }
   if(dungeonPropsErrors.length)throw new Error(dungeonPropsErrors.join('\\n'));
   await dungeonPropsPage.close();
+
+
+  // Stage 19 — verify actual arcane shelves and floor props in all four real dungeons.
+  const dungeonArcanePage=await browser.newPage(),dungeonArcaneErrors=[];
+  await dungeonArcanePage.addInitScript(()=>{
+   window.__eldoriaDungeonArcaneDraws=[];
+   const original=CanvasRenderingContext2D.prototype.drawImage;
+   CanvasRenderingContext2D.prototype.drawImage=function(image,...args){
+    if(image&&typeof image.src==='string'&&image.src.includes('/assets/textures/dungeon-arcane-preview/')&&args.length>=8){
+     window.__eldoriaDungeonArcaneDraws.push({sx:args[0],sy:args[1],sw:args[2],sh:args[3]});
+    }
+    return original.call(this,image,...args);
+   };
+  });
+  dungeonArcanePage.on('pageerror',e=>dungeonArcaneErrors.push(e.message));
+  dungeonArcanePage.on('console',m=>{if(m.type()==='error')dungeonArcaneErrors.push(m.text())});
+  const dungeonArcaneResponse=await dungeonArcanePage.goto('http://127.0.0.1:4173/?dungeonAssetPreview=1&dungeonPropsPreview=1&dungeonArcanePreview=1',{waitUntil:'domcontentloaded'});
+  if(!dungeonArcaneResponse||!dungeonArcaneResponse.ok())throw new Error('Arcane dungeon props preview URL failed to load');
+  await dungeonArcanePage.waitForFunction(()=>window.ELDORIA_DUNGEON_ARCANE_PREVIEW&&window.ELDORIA_DUNGEON_ARCANE_PREVIEW.ready,null,{timeout:5000});
+  const dungeonArcaneAtlas=await dungeonArcanePage.evaluate(()=>{
+   const p=window.ELDORIA_DUNGEON_ARCANE_PREVIEW;
+   return {loaded:p.loaded,width:p.atlas&&p.atlas.naturalWidth,height:p.atlas&&p.atlas.naturalHeight};
+  });
+  if(!dungeonArcaneAtlas.loaded||dungeonArcaneAtlas.width!==128||dungeonArcaneAtlas.height!==96)throw new Error('Unexpected Stage 19 arcane atlas dimensions/load state: '+JSON.stringify(dungeonArcaneAtlas));
+  await dungeonArcanePage.locator('#playerName').fill('Stage19 QA');
+  await dungeonArcanePage.locator('#startBtn').click();
+  await dungeonArcanePage.locator('#game').waitFor({state:'visible',timeout:5000});
+  await dungeonArcanePage.waitForTimeout(500);
+  if(await dungeonArcanePage.locator('#modal').evaluate(el=>el.classList.contains('open')))await dungeonArcanePage.keyboard.press('Escape');
+  const dungeonArcaneScenes=[{id:'goblinCave'},{id:'crypt'},{id:'dragonLair'},{id:'ashenVault'}];
+  for(const scene of dungeonArcaneScenes){
+   await dungeonArcanePage.evaluate(({id})=>{
+    enterDungeon(id,'normal');
+    const room=state.dungeon.rooms[1];
+    state.dungeon.enemies=[];
+    state.player.x=room.cx*TS+32;state.player.y=room.cy*TS+32;
+    state.player.vx=0;state.player.vy=0;
+    snapCamera();
+    window.__eldoriaDungeonArcaneDraws.length=0;
+   },scene);
+   await dungeonArcanePage.waitForTimeout(500);
+   const counts=await dungeonArcanePage.evaluate(()=>{
+    const draws=window.__eldoriaDungeonArcaneDraws;
+    return {
+     shelves:draws.filter(d=>d.sy===64&&(d.sx===32||d.sx===64)&&d.sw===32&&d.sh===32).length,
+     floorProps:draws.filter(d=>!(d.sy===64&&(d.sx===32||d.sx===64))&&d.sw===32&&d.sh===32).length
+    };
+   });
+   if(!counts.shelves)throw new Error('Stage 19 '+scene.id+' did not draw an alchemy shelf on a real wall: '+JSON.stringify(counts));
+   if(!counts.floorProps)throw new Error('Stage 19 '+scene.id+' did not draw book/potion floor props: '+JSON.stringify(counts));
+   await dungeonArcanePage.screenshot({path:'artifacts/dungeon-arcane-'+scene.id+'.png',fullPage:true});
+   console.log('Stage 19 dungeon arcane props:',JSON.stringify({id:scene.id,counts}));
+  }
+  if(dungeonArcaneErrors.length)throw new Error(dungeonArcaneErrors.join('\\n'));
+  await dungeonArcanePage.close();
 
   await page.screenshot({path:'artifacts/eldoria-smoke.png',fullPage:true}).catch(()=>{});
   console.log('PASS: game loads; creator, Dev Console, safe report and opt-in tree texture preview work');
