@@ -1,0 +1,30 @@
+const {test}=require('node:test');
+const assert=require('node:assert/strict');
+const fs=require('node:fs');
+const path=require('node:path');
+const root=path.resolve(__dirname,'..');
+
+test('Stage 17 dungeon texture preview is opt-in and preserves procedural fallback',()=>{
+ const html=fs.readFileSync(path.join(root,'index.html'),'utf8');
+ const start=html.indexOf('function drawGroundDungeon(z,cx,cy){');
+ const end=html.indexOf('function drawTelegraphs(z)',start);
+ assert.ok(start>=0&&end>start,'dungeon renderer must exist');
+ const draw=html.slice(start,end);
+ assert.match(draw,/themeRow=\(\{cave:0,crypt:1,lava:2\}\)\[z\.themeId\]/);
+ assert.match(draw,/drawAsset\('floor',c,r,x,y\)/);
+ assert.match(draw,/drawAsset\('wall',c,r,x,y\)/);
+ assert.match(draw,/if\(!drawAsset\('floor',c,r,x,y\)\) ctx\.drawImage\(T\.floor/,'floor fallback must remain available');
+ assert.match(draw,/if\(!drawAsset\('wall',c,r,x,y\)\) ctx\.drawImage\(below\?T\.front:T\.top/,'wall fallback must remain available');
+ assert.doesNotMatch(draw,/state\.player|\.push\(|\.splice\(/,'the renderer must not mutate gameplay state');
+ const loaderStart=html.indexOf('<script id="eldoria-dungeon-asset-preview-loader">');
+ const loaderEnd=html.indexOf('</script>',loaderStart);
+ assert.ok(loaderStart>=0&&loaderEnd>loaderStart,'opt-in loader must exist');
+ const loader=html.slice(loaderStart,loaderEnd);
+ assert.match(loader,/params\.get\('dungeonAssetPreview'\)!=='1'/);
+ assert.match(loader,/assets\/textures\/dungeon-preview\/dungeon-tiles-atlas\.webp/);
+ assert.match(html,/ashenVault:[^\n]*theme:'lava'/,'ashen vault must stay on the lava theme');
+ const atlas=fs.readFileSync(path.join(root,'assets/textures/dungeon-preview/dungeon-tiles-atlas.webp'));
+ assert.ok(atlas.length>1000,'preview atlas must be present and non-empty');
+ assert.equal(atlas.toString('ascii',0,4),'RIFF');
+ assert.equal(atlas.toString('ascii',8,12),'WEBP');
+});
