@@ -59,3 +59,37 @@ test('Sprite rejects animation ranges outside the sprite sheet', async () => {
     animations: { broken: { startFrame: 1, frameCount: 3 } }
   }), /выходит за границы/);
 });
+
+test('AssetLoader caches concurrent requests for the same key', async () => {
+  const { AssetLoader } = await import('../src/assets/AssetLoader.mjs');
+  let constructions = 0;
+  class FakeImage {
+    constructor() { constructions += 1; this.width = 32; this.height = 32; }
+    set src(value) {
+      this.source = value;
+      queueMicrotask(() => this.onload && this.onload());
+    }
+  }
+
+  const loader = new AssetLoader({ ImageClass: FakeImage });
+  const first = loader.loadImage('fire', '/fire.png');
+  const second = loader.loadImage('fire', '/fire.png');
+  assert.strictEqual(first, second);
+  const image = await first;
+  assert.equal(loader.get('fire'), image);
+  assert.equal(constructions, 1);
+});
+
+test('Sprite.load accepts an asset path through AssetLoader', async () => {
+  const { Sprite } = await import('../src/rendering/Sprite.mjs');
+  const image = { width: 32, height: 32 };
+  const requests = [];
+  const loader = { async loadImage(key, src) { requests.push([key, src]); return image; } };
+  const sprite = await Sprite.load({
+    loader, key: 'torch', src: '/textures/torch.png',
+    frameWidth: 32, frameHeight: 32,
+    animations: { idle: { startFrame: 0, frameCount: 1 } }
+  });
+  assert.deepEqual(requests, [['torch', '/textures/torch.png']]);
+  assert.equal(sprite.image, image);
+});
