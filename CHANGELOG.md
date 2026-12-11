@@ -105,3 +105,12 @@
 - Генерация комнат, `tiles`, коллизии, движение, враги, ловушки, декор, бой, награды и сохранения не меняются.
 - Добавлены статические тесты и Chromium smoke test реальной отрисовки полок и напольных пропсов во всех четырёх подземельях.
 - Авторство/индивидуальные условия лицензирования исходного `Esoteric.png` не подтверждены; preview остаётся opt-in до проверки.
+
+
+## Stage 20 — opt-in dungeon treasure and portal preview
+- Added a lossless 256×96 WebP atlas with three dungeon portal themes and three chest states.
+- Dungeon exits use the matching cave/crypt/lava portal sprite while retaining the existing animated portal effect and labels.
+- Existing dungeon chests use closed, opened, or reinforced art; world chests and all chest/portal gameplay remain unchanged.
+- The atlas is requested only with `?dungeonTreasurePreview=1`; the previous procedural renderers remain the fallback.
+- Added static regression coverage and Chromium draw-call checks for all dungeon themes and chest states.
+- Source asset author/license provenance still needs individual confirmation; this is a preview, not release clearance.

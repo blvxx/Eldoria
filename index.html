@@ -2938,9 +2938,10 @@ function drawTorch(t){
   for(let i=0;i<2;i++){ const q=(tm*16+t.x*.11+i*7)%18; fillC(t.x+sway+Math.sin(tm*4+i+t.x)*2,t.y-48-q,1.05,'#ffc56c'); }
 }
 function drawPortal(po){
-  const {x,y}=po, col=po.color, t=state.time;
-  shadow(x,y+2,50,16);
-  fillE(x,y,46,16,'#566573'); fillE(x,y-2,40,13,'#7f8c8d');
+  const {x,y}=po, col=po.color, t=state.time, preview=window.ELDORIA_DUNGEON_TREASURE_PREVIEW;
+  const useDungeonSprite=!!(state.zone&&state.zone.kind==='dungeon'&&po.kind==='exit'&&preview&&preview.enabled&&preview.ready&&preview.loaded&&preview.atlas);
+  if(useDungeonSprite){const frame=({lava:0,crypt:1,cave:2})[state.zone.themeId]??0;ctx.save();ctx.imageSmoothingEnabled=false;ctx.drawImage(preview.atlas,frame*48,0,48,64,Math.round(x-48),Math.round(y-104),96,128);ctx.restore();}
+  else{shadow(x,y+2,50,16);fillE(x,y,46,16,'#566573');fillE(x,y-2,40,13,'#7f8c8d');}
   ctx.save(); ctx.translate(x,y-46);
   const g=ctx.createRadialGradient(0,0,4,0,0,42); g.addColorStop(0,'#ffffff'); g.addColorStop(0.35,col); g.addColorStop(1,'rgba(0,0,0,0)');
   ctx.fillStyle=g; P(); ctx.ellipse(0,0,30,42,0,0,TAU); ctx.fill();
@@ -2948,7 +2949,7 @@ function drawPortal(po){
   for(let i=0;i<4;i++){ const a=t*(1.3+i*.55)*(i%2?-1:1); ctx.globalAlpha=.62-i*.08; P(); ctx.ellipse(0,0,25-i*4.8,36-i*7.3,Math.sin(t*.35+i)*.12,a,a+2.25); ctx.stroke(); }
   ctx.globalAlpha=.42; ctx.strokeStyle='#ffffff'; ctx.lineWidth=1; P(); ctx.ellipse(0,0,17+Math.sin(t*3)*2,27+Math.cos(t*2)*2,t*.3,0,TAU); ctx.stroke();
   for(let i=0;i<8;i++){ const a=-t*1.6+i*TAU/8, rx=21+Math.sin(t*2+i)*3, ry=31+Math.cos(t*1.7+i)*3; fillC(Math.cos(a)*rx,Math.sin(a)*ry,1.4+(i%3)*.35,'#f8e9c2'); }
-  ctx.globalAlpha=1; ctx.fillStyle='#626567';
+  ctx.globalAlpha=useDungeonSprite?0:1; ctx.fillStyle='#626567';
   ctx.fillRect(-40,-36,10,82); ctx.fillRect(30,-36,10,82);
   P(); ctx.arc(0,-36,40,Math.PI,0); ctx.arc(0,-36,30,0,Math.PI,true); ctx.closePath(); ctx.fill();
   ctx.fillStyle='#4d5656'; for(let i=0;i<5;i++) ctx.fillRect(-40,-30+i*16,10,2);
@@ -2958,10 +2959,11 @@ function drawPortal(po){
     const c=p.level>=po.lvl?'#2ecc71':p.level>=po.lvl-2?'#f39c12':'#e74c3c';
     textOutlined(po.name,x,y-104,'#ffffff','bold 13px sans-serif');
     textOutlined(`Рек. уровень ${po.lvl}`+(p.cleared[po.id]?' ✔':''),x,y-89,c,'bold 11px sans-serif');
-  } else textOutlined(po.name,x,y-100,'#aed6f1','bold 13px sans-serif');
+  } else textOutlined(po.name,x,y-(useDungeonSprite?118:100),'#aed6f1','bold 13px sans-serif');
 }
 function drawChest(c){
-  const {x,y}=c, gold=c.rich;
+  const {x,y}=c, gold=c.rich, preview=window.ELDORIA_DUNGEON_TREASURE_PREVIEW, useSprite=!!(state.zone&&state.zone.kind==='dungeon'&&preview&&preview.enabled&&preview.ready&&preview.loaded&&preview.atlas);
+  if(useSprite){const cell=c.opened?0:(gold?2:1);shadow(x,y+2,22,6);ctx.save();ctx.imageSmoothingEnabled=false;ctx.drawImage(preview.atlas,160+cell*32,0,32,32,Math.round(x-22),Math.round(y-42),44,42);ctx.restore();return;}
   shadow(x,y+2,22,6);
   const body=gold?'#7d5a3a':'#8b6f47';
   fillRR(x-20,y-24,40,24,3,body);
@@ -9890,5 +9892,19 @@ window.addEventListener('load',()=>{
 })();
 </script>
 
+
+<script id="eldoria-dungeon-interactables-preview-loader">
+// Stage 20 dungeon chest/exit art is opt-in; regular sessions never request this atlas.
+(function(){
+ const params=new URLSearchParams(location.search);
+ if(params.get('dungeonTreasurePreview')!=='1') return;
+ const preview={enabled:true,ready:false,loaded:false,atlas:null};
+ window.ELDORIA_DUNGEON_TREASURE_PREVIEW=preview;
+ const atlas=new Image();atlas.decoding='async';
+ atlas.addEventListener('load',()=>{preview.atlas=atlas;preview.loaded=true;preview.ready=true;console.info('[Stage 20] Dungeon treasure/portal preview ready.');},{once:true});
+ atlas.addEventListener('error',()=>{preview.ready=true;console.warn('[Stage 20] Dungeon interactables atlas failed to load; the regular renderer remains active.');},{once:true});
+ atlas.src=new URL('assets/textures/dungeon-interactables-preview/dungeon-interactables-atlas.webp',document.baseURI).href;
+})();
+</script>
 </body>
 </html>

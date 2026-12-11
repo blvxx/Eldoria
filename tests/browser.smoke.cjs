@@ -3,13 +3,14 @@ const {chromium}=require('playwright');
  const browser=await chromium.launch({headless:true});
  try{
   const page=await browser.newPage(),errors=[];
-  const defaultTreeAssetRequests=[],defaultBiomeAssetRequests=[],defaultDungeonAssetRequests=[],defaultDungeonPropsAssetRequests=[],defaultDungeonArcaneAssetRequests=[];
+  const defaultTreeAssetRequests=[],defaultBiomeAssetRequests=[],defaultDungeonAssetRequests=[],defaultDungeonPropsAssetRequests=[],defaultDungeonArcaneAssetRequests=[],defaultDungeonTreasureAssetRequests=[];
   page.on('request',req=>{
    if(req.url().includes('/assets/textures/tree-preview/'))defaultTreeAssetRequests.push(req.url());
    if(req.url().includes('/assets/textures/biome-preview/'))defaultBiomeAssetRequests.push(req.url());
    if(req.url().includes('/assets/textures/dungeon-preview/'))defaultDungeonAssetRequests.push(req.url());
    if(req.url().includes('/assets/textures/dungeon-props-preview/'))defaultDungeonPropsAssetRequests.push(req.url());
    if(req.url().includes('/assets/textures/dungeon-arcane-preview/'))defaultDungeonArcaneAssetRequests.push(req.url());
+   if(req.url().includes('/assets/textures/dungeon-interactables-preview/'))defaultDungeonTreasureAssetRequests.push(req.url());
   });
   page.on('pageerror',e=>errors.push(e.message));
   page.on('console',m=>{if(m.type()==='error')errors.push(m.text())});
@@ -21,6 +22,7 @@ const {chromium}=require('playwright');
   if(defaultDungeonAssetRequests.length)throw new Error('Dungeon preview assets were requested without ?dungeonAssetPreview=1');
   if(defaultDungeonPropsAssetRequests.length)throw new Error('Dungeon wall props preview assets were requested without ?dungeonPropsPreview=1');
   if(defaultDungeonArcaneAssetRequests.length)throw new Error('Arcane dungeon props preview assets were requested without ?dungeonArcanePreview=1');
+  if(defaultDungeonTreasureAssetRequests.length)throw new Error('Dungeon treasure/portal preview assets were requested without ?dungeonTreasurePreview=1');
   await page.waitForFunction(()=>window.__eldoriaWorldSprites&&window.__eldoriaWorldSprites.bonfireLoaded&&window.__eldoriaWorldSprites.oakLoaded&&window.__eldoriaWorldSprites.pineLoaded&&window.__eldoriaWorldSprites.bushLoaded&&window.__eldoriaWorldSprites.rockLoaded&&window.__eldoriaWorldSprites.flowerLoaded&&window.__eldoriaWorldSprites.housesLoaded&&window.__eldoriaWorldSprites.towerLoaded,null,{timeout:5000});
   const worldSpriteInfo=await page.evaluate(()=>({loaded:window.__eldoriaWorldSprites.bonfireLoaded,frame:window.__eldoriaWorldSprites.bonfireFrame,oakLoaded:window.__eldoriaWorldSprites.oakLoaded,pineLoaded:window.__eldoriaWorldSprites.pineLoaded,bushLoaded:window.__eldoriaWorldSprites.bushLoaded,rockLoaded:window.__eldoriaWorldSprites.rockLoaded,flowerLoaded:window.__eldoriaWorldSprites.flowerLoaded,housesLoaded:window.__eldoriaWorldSprites.housesLoaded,towerLoaded:window.__eldoriaWorldSprites.towerLoaded}));
   if(!worldSpriteInfo.loaded)throw new Error('Bonfire world sprite did not load');
@@ -402,6 +404,77 @@ const {chromium}=require('playwright');
   }
   if(dungeonArcaneErrors.length)throw new Error(dungeonArcaneErrors.join('\\n'));
   await dungeonArcanePage.close();
+
+
+
+  // Stage 20 — verify theme-specific dungeon portals and all three chest states.
+  const dungeonTreasurePage=await browser.newPage(),dungeonTreasureErrors=[];
+  await dungeonTreasurePage.addInitScript(()=>{
+   window.__eldoriaDungeonTreasureDraws=[];
+   const original=CanvasRenderingContext2D.prototype.drawImage;
+   CanvasRenderingContext2D.prototype.drawImage=function(image,...args){
+    if(image&&typeof image.src==='string'&&image.src.includes('/assets/textures/dungeon-interactables-preview/')&&args.length>=8){
+     window.__eldoriaDungeonTreasureDraws.push({sx:args[0],sy:args[1],sw:args[2],sh:args[3],dx:args[4],dy:args[5],dw:args[6],dh:args[7]});
+    }
+    return original.call(this,image,...args);
+   };
+  });
+  dungeonTreasurePage.on('pageerror',e=>dungeonTreasureErrors.push(e.message));
+  dungeonTreasurePage.on('console',m=>{if(m.type()==='error')dungeonTreasureErrors.push(m.text())});
+  const dungeonTreasureResponse=await dungeonTreasurePage.goto('http://127.0.0.1:4173/?dungeonAssetPreview=1&dungeonPropsPreview=1&dungeonArcanePreview=1&dungeonTreasurePreview=1',{waitUntil:'domcontentloaded'});
+  if(!dungeonTreasureResponse||!dungeonTreasureResponse.ok())throw new Error('Dungeon treasure/portal preview URL failed to load');
+  await dungeonTreasurePage.waitForFunction(()=>window.ELDORIA_DUNGEON_TREASURE_PREVIEW&&window.ELDORIA_DUNGEON_TREASURE_PREVIEW.ready,null,{timeout:5000});
+  const dungeonTreasureAtlas=await dungeonTreasurePage.evaluate(()=>{
+   const p=window.ELDORIA_DUNGEON_TREASURE_PREVIEW;
+   return {loaded:p.loaded,width:p.atlas&&p.atlas.naturalWidth,height:p.atlas&&p.atlas.naturalHeight};
+  });
+  if(!dungeonTreasureAtlas.loaded||dungeonTreasureAtlas.width!==256||dungeonTreasureAtlas.height!==96)throw new Error('Unexpected Stage 20 atlas dimensions/load state: '+JSON.stringify(dungeonTreasureAtlas));
+  await dungeonTreasurePage.locator('#playerName').fill('Stage20 QA');
+  await dungeonTreasurePage.locator('#startBtn').click();
+  await dungeonTreasurePage.locator('#game').waitFor({state:'visible',timeout:5000});
+  await dungeonTreasurePage.waitForTimeout(500);
+  if(await dungeonTreasurePage.locator('#modal').evaluate(el=>el.classList.contains('open')))await dungeonTreasurePage.keyboard.press('Escape');
+  const dungeonTreasureScenes=[{id:'goblinCave',portalX:96},{id:'crypt',portalX:48},{id:'dragonLair',portalX:0},{id:'ashenVault',portalX:0}];
+  for(const scene of dungeonTreasureScenes){
+   await dungeonTreasurePage.evaluate(({id})=>{
+    enterDungeon(id,'normal');
+    state.dungeon.enemies=[];
+    const portal=state.dungeon.portals[0];
+    state.player.x=portal.x;state.player.y=portal.y;
+    state.player.vx=0;state.player.vy=0;
+    snapCamera();
+    window.__eldoriaDungeonTreasureDraws.length=0;
+   },scene);
+   await dungeonTreasurePage.waitForTimeout(500);
+   const portalDraws=await dungeonTreasurePage.evaluate(()=>window.__eldoriaDungeonTreasureDraws.filter(d=>d.sw===48&&d.sh===64));
+   if(!portalDraws.some(d=>d.sx===scene.portalX))throw new Error('Stage 20 '+scene.id+' did not draw the correct portal theme '+scene.portalX+': '+JSON.stringify(portalDraws));
+   await dungeonTreasurePage.screenshot({path:'artifacts/dungeon-treasure-'+scene.id+'-portal.png',fullPage:true});
+   const chestState=await dungeonTreasurePage.evaluate(()=>{
+    const z=state.dungeon,room=z.rooms[1]||z.rooms[0],chest=z.chests[0];
+    chest.x=room.cx*TS+32;chest.y=room.cy*TS+32;chest.rich=true;chest.opened=false;
+    state.player.x=chest.x;state.player.y=chest.y+76;
+    state.player.vx=0;state.player.vy=0;
+    snapCamera();
+    window.__eldoriaDungeonTreasureDraws.length=0;
+    return {x:chest.x,y:chest.y};
+   });
+   await dungeonTreasurePage.waitForTimeout(500);
+   let chestDraws=await dungeonTreasurePage.evaluate(()=>window.__eldoriaDungeonTreasureDraws.filter(d=>d.sw===32&&d.sh===32));
+   if(!chestDraws.some(d=>d.sx===224))throw new Error('Stage 20 '+scene.id+' did not draw a closed reinforced chest: '+JSON.stringify(chestDraws));
+   const closedChestDrawn=chestDraws.some(d=>d.sx===224);
+   await dungeonTreasurePage.screenshot({path:'artifacts/dungeon-treasure-'+scene.id+'-closed-chest.png',fullPage:true});
+   await dungeonTreasurePage.evaluate(()=>{
+    state.dungeon.chests[0].opened=true;
+    window.__eldoriaDungeonTreasureDraws.length=0;
+   });
+   await dungeonTreasurePage.waitForTimeout(500);
+   chestDraws=await dungeonTreasurePage.evaluate(()=>window.__eldoriaDungeonTreasureDraws.filter(d=>d.sw===32&&d.sh===32));
+   if(!chestDraws.some(d=>d.sx===160))throw new Error('Stage 20 '+scene.id+' did not draw an opened chest: '+JSON.stringify(chestDraws));
+   if(scene.id==='goblinCave')await dungeonTreasurePage.screenshot({path:'artifacts/dungeon-treasure-open-chest.png',fullPage:true});
+   console.log('Stage 20 dungeon treasure/portal draws:',JSON.stringify({id:scene.id,portalX:scene.portalX,closedChest:closedChestDrawn,openedChest:chestDraws.some(d=>d.sx===160),chestState}));
+  }
+  if(dungeonTreasureErrors.length)throw new Error(dungeonTreasureErrors.join('\\n'));
+  await dungeonTreasurePage.close();
 
   await page.screenshot({path:'artifacts/eldoria-smoke.png',fullPage:true}).catch(()=>{});
   console.log('PASS: game loads; creator, Dev Console, safe report and opt-in tree texture preview work');
