@@ -3,11 +3,12 @@ const {chromium}=require('playwright');
  const browser=await chromium.launch({headless:true});
  try{
   const page=await browser.newPage(),errors=[];
-  const defaultTreeAssetRequests=[],defaultBiomeAssetRequests=[],defaultDungeonAssetRequests=[];
+  const defaultTreeAssetRequests=[],defaultBiomeAssetRequests=[],defaultDungeonAssetRequests=[],defaultDungeonPropsAssetRequests=[];
   page.on('request',req=>{
    if(req.url().includes('/assets/textures/tree-preview/'))defaultTreeAssetRequests.push(req.url());
    if(req.url().includes('/assets/textures/biome-preview/'))defaultBiomeAssetRequests.push(req.url());
    if(req.url().includes('/assets/textures/dungeon-preview/'))defaultDungeonAssetRequests.push(req.url());
+   if(req.url().includes('/assets/textures/dungeon-props-preview/'))defaultDungeonPropsAssetRequests.push(req.url());
   });
   page.on('pageerror',e=>errors.push(e.message));
   page.on('console',m=>{if(m.type()==='error')errors.push(m.text())});
@@ -17,6 +18,7 @@ const {chromium}=require('playwright');
   if(defaultTreeAssetRequests.length)throw new Error('Tree preview assets were requested without ?assetPreview=1');
   if(defaultBiomeAssetRequests.length)throw new Error('Biome detail assets were requested without ?biomeDetailPreview=1');
   if(defaultDungeonAssetRequests.length)throw new Error('Dungeon preview assets were requested without ?dungeonAssetPreview=1');
+  if(defaultDungeonPropsAssetRequests.length)throw new Error('Dungeon wall props preview assets were requested without ?dungeonPropsPreview=1');
   await page.waitForFunction(()=>window.__eldoriaWorldSprites&&window.__eldoriaWorldSprites.bonfireLoaded&&window.__eldoriaWorldSprites.oakLoaded&&window.__eldoriaWorldSprites.pineLoaded&&window.__eldoriaWorldSprites.bushLoaded&&window.__eldoriaWorldSprites.rockLoaded&&window.__eldoriaWorldSprites.flowerLoaded&&window.__eldoriaWorldSprites.housesLoaded&&window.__eldoriaWorldSprites.towerLoaded,null,{timeout:5000});
   const worldSpriteInfo=await page.evaluate(()=>({loaded:window.__eldoriaWorldSprites.bonfireLoaded,frame:window.__eldoriaWorldSprites.bonfireFrame,oakLoaded:window.__eldoriaWorldSprites.oakLoaded,pineLoaded:window.__eldoriaWorldSprites.pineLoaded,bushLoaded:window.__eldoriaWorldSprites.bushLoaded,rockLoaded:window.__eldoriaWorldSprites.rockLoaded,flowerLoaded:window.__eldoriaWorldSprites.flowerLoaded,housesLoaded:window.__eldoriaWorldSprites.housesLoaded,towerLoaded:window.__eldoriaWorldSprites.towerLoaded}));
   if(!worldSpriteInfo.loaded)throw new Error('Bonfire world sprite did not load');
@@ -288,6 +290,59 @@ const {chromium}=require('playwright');
   }
   if(dungeonPreviewErrors.length)throw new Error(dungeonPreviewErrors.join('\\n'));
   await dungeonPreviewPage.close();
+
+
+  // Stage 18 — draw optional hanging banners and a weapon rack on real dungeon walls.
+  const dungeonPropsPage=await browser.newPage(),dungeonPropsErrors=[];
+  await dungeonPropsPage.addInitScript(()=>{
+   window.__eldoriaDungeonPropsDraws=[];
+   const original=CanvasRenderingContext2D.prototype.drawImage;
+   CanvasRenderingContext2D.prototype.drawImage=function(image,...args){
+    if(image&&typeof image.src==='string'&&image.src.includes('/assets/textures/dungeon-props-preview/')&&args.length>=8){
+     window.__eldoriaDungeonPropsDraws.push({sx:args[0],sy:args[1],sw:args[2],sh:args[3]});
+    }
+    return original.call(this,image,...args);
+   };
+  });
+  dungeonPropsPage.on('pageerror',e=>dungeonPropsErrors.push(e.message));
+  dungeonPropsPage.on('console',m=>{if(m.type()==='error')dungeonPropsErrors.push(m.text())});
+  const dungeonPropsResponse=await dungeonPropsPage.goto('http://127.0.0.1:4173/?dungeonAssetPreview=1&dungeonPropsPreview=1',{waitUntil:'domcontentloaded'});
+  if(!dungeonPropsResponse||!dungeonPropsResponse.ok())throw new Error('Dungeon wall props preview URL failed to load');
+  await dungeonPropsPage.waitForFunction(()=>window.ELDORIA_DUNGEON_PROPS_PREVIEW&&window.ELDORIA_DUNGEON_PROPS_PREVIEW.ready,null,{timeout:5000});
+  const dungeonPropsAtlas=await dungeonPropsPage.evaluate(()=>{
+   const p=window.ELDORIA_DUNGEON_PROPS_PREVIEW;
+   return {loaded:p.loaded,width:p.atlas&&p.atlas.naturalWidth,height:p.atlas&&p.atlas.naturalHeight};
+  });
+  if(!dungeonPropsAtlas.loaded||dungeonPropsAtlas.width!==256||dungeonPropsAtlas.height!==32)throw new Error('Unexpected Stage 18 props atlas dimensions/load state: '+JSON.stringify(dungeonPropsAtlas));
+  await dungeonPropsPage.locator('#playerName').fill('Stage18 QA');
+  await dungeonPropsPage.locator('#startBtn').click();
+  await dungeonPropsPage.locator('#game').waitFor({state:'visible',timeout:5000});
+  await dungeonPropsPage.waitForTimeout(500);
+  if(await dungeonPropsPage.locator('#modal').evaluate(el=>el.classList.contains('open')))await dungeonPropsPage.keyboard.press('Escape');
+  const dungeonPropsScenes=[{id:'goblinCave'},{id:'crypt'},{id:'dragonLair'},{id:'ashenVault'}];
+  for(const scene of dungeonPropsScenes){
+   await dungeonPropsPage.evaluate(({id})=>{
+    enterDungeon(id,'normal');
+    state.player.x=state.dungeon.spawn.x;state.player.y=state.dungeon.spawn.y;
+    state.player.vx=0;state.player.vy=0;
+    snapCamera();
+    window.__eldoriaDungeonPropsDraws.length=0;
+   },scene);
+   await dungeonPropsPage.waitForTimeout(500);
+   const counts=await dungeonPropsPage.evaluate(()=>{
+    const draws=window.__eldoriaDungeonPropsDraws;
+    return {
+     banners:draws.filter(d=>d.sw===10&&d.sh===21).length,
+     weaponRacks:draws.filter(d=>d.sx===197&&d.sw===54&&d.sh===22).length
+    };
+   });
+   if(!counts.banners)throw new Error('Stage 18 '+scene.id+' did not draw a banner on a real wall: '+JSON.stringify(counts));
+   if(!counts.weaponRacks)throw new Error('Stage 18 '+scene.id+' did not draw a weapon rack on a real wall: '+JSON.stringify(counts));
+   await dungeonPropsPage.screenshot({path:'artifacts/dungeon-props-'+scene.id+'.png',fullPage:true});
+   console.log('Stage 18 dungeon wall props:',JSON.stringify({id:scene.id,counts}));
+  }
+  if(dungeonPropsErrors.length)throw new Error(dungeonPropsErrors.join('\\n'));
+  await dungeonPropsPage.close();
 
   await page.screenshot({path:'artifacts/eldoria-smoke.png',fullPage:true}).catch(()=>{});
   console.log('PASS: game loads; creator, Dev Console, safe report and opt-in tree texture preview work');

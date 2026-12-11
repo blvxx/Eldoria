@@ -1,0 +1,32 @@
+const {test}=require('node:test');
+const assert=require('node:assert/strict');
+const fs=require('node:fs');
+const path=require('node:path');
+const root=path.resolve(__dirname,'..');
+
+test('Stage 18 dungeon wall props are opt-in and do not mutate room or gameplay data',()=>{
+ const html=fs.readFileSync(path.join(root,'index.html'),'utf8');
+ const start=html.indexOf('function stage18DungeonPropHash(room,salt=0){');
+ const end=html.indexOf('function drawTelegraphs(z)',start);
+ assert.ok(start>=0&&end>start,'Stage 18 wall prop helpers must exist');
+ const helper=html.slice(start,end);
+ assert.match(helper,/window\.ELDORIA_DUNGEON_PROPS_PREVIEW/);
+ assert.match(helper,/\{lava:0,crypt:1,cave:2\}/);
+ assert.match(helper,/z\.rooms/);
+ assert.match(helper,/z\.tiles\[wallRow\*cols\+col\]===0/,'props must attach only to wall cells');
+ assert.match(helper,/drawImage\(atlas,bannerFrame\*64\+27,5,10,21/);
+ assert.match(helper,/drawImage\(atlas,197,5,54,22/);
+ assert.doesNotMatch(helper,/\b(?:random|Math\.random)\s*\(/,'placement must not consume game RNG');
+ assert.doesNotMatch(helper,/\.(?:push|pop|splice|sort)\s*\(/,'renderer must not mutate arrays');
+ assert.doesNotMatch(helper,/state\.(?:player|zone|time)/,'renderer must not inspect or mutate player state');
+ const loaderStart=html.indexOf('<script id="eldoria-dungeon-props-preview-loader">');
+ const loaderEnd=html.indexOf('</script>',loaderStart);
+ assert.ok(loaderStart>=0&&loaderEnd>loaderStart,'opt-in asset loader must exist');
+ const loader=html.slice(loaderStart,loaderEnd);
+ assert.match(loader,/params\.get\('dungeonPropsPreview'\)!=='1'/);
+ assert.match(loader,/assets\/textures\/dungeon-props-preview\/dungeon-wall-props\.webp/);
+ const atlas=fs.readFileSync(path.join(root,'assets/textures/dungeon-props-preview/dungeon-wall-props.webp'));
+ assert.ok(atlas.length>100,'Stage 18 atlas must be present and non-empty');
+ assert.equal(atlas.toString('ascii',0,4),'RIFF');
+ assert.equal(atlas.toString('ascii',8,12),'WEBP');
+});
