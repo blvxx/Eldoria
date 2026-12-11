@@ -1,17 +1,11 @@
-# Regression test report — Stage 13.5.4
+# Отчёт тестирования
 
-Command: `npm test`
+## GitHub DevKit infrastructure
+- Добавлены статические проверки структуры HTML, документации, стартового экрана, уникальности ID и синтаксиса inline JavaScript.
+- Добавлен Playwright smoke test для загрузки страницы и перехвата необработанных ошибок.
+- Playwright smoke test требует установленного Chromium и должен запускаться локально.
 
-- Tests: 4
-- Passed: 4
-- Failed: 0
-
-Coverage:
-- NPC nameplates render in a separate top layer.
-- Tree canopy detects actors behind it and fades to preserve visibility.
-- NPC body rendering no longer draws inline nameplates.
-- The game remains a self-contained HTML document.
-
-JavaScript syntax check: passed with `node --check` against the extracted inline script.
-
-A full visual browser smoke test was not confirmed in this environment.
+## Ограничения
+- Текущий main index.html — Stage 13.5.4.
+- Выбор рас и preview из локальной Stage 14.3M не проверены в браузере и ещё не опубликованы в index.html.
+- Не утверждать, что браузерный тест пройден, пока нет реального результата команды.
