@@ -323,7 +323,9 @@ const {chromium}=require('playwright');
   for(const scene of dungeonPropsScenes){
    await dungeonPropsPage.evaluate(({id})=>{
     enterDungeon(id,'normal');
-    state.player.x=state.dungeon.spawn.x;state.player.y=state.dungeon.spawn.y;
+    const wallRoom=state.dungeon.rooms[0];
+    state.dungeon.enemies=[];
+    state.player.x=wallRoom.cx*TS+32;state.player.y=(wallRoom.y+2.25)*TS;
     state.player.vx=0;state.player.vy=0;
     snapCamera();
     window.__eldoriaDungeonPropsDraws.length=0;
