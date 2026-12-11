@@ -16,6 +16,6 @@ fs.copyFileSync(target,backup);fs.writeFileSync(temp,updated);fs.renameSync(temp
 function run(args,input){const r=spawnSync(process.execPath,args,{cwd:root,encoding:'utf8',input});if(r.stdout)process.stdout.write(r.stdout);if(r.stderr)process.stderr.write(r.stderr);return r.status===0}
 let ok=true;
 if(target.toLowerCase().endsWith('.html')){const scripts=[...updated.matchAll(/<script\b[^>]*>([\s\S]*?)<\/script>/gi)].map(x=>x[1]).filter(x=>x.trim());ok=scripts.length>0&&scripts.every(js=>run(['--check','-'],js))}
-if(ok){const r=spawnSync('npm',['test'],{cwd:root,encoding:'utf8',stdio:'inherit'});ok=r.status===0}
+if(ok){const r=spawnSync(process.platform==='win32'?'npm.cmd':'npm',['test'],{cwd:root,encoding:'utf8',stdio:'inherit'});ok=r.status===0}
 if(!ok){fs.copyFileSync(backup,target);fs.rmSync(backup,{force:true});console.error('Validation failed; original restored.');process.exit(1)}
 console.log(`Applied ${blocks.length} block(s). Backup: ${path.relative(root,backup)}`);
