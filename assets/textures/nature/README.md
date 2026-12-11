@@ -1,12 +1,16 @@
 # Nature textures
 
-`oak.png` is a cropped 52×96 oak sprite taken from the user-provided `World_Textures` archive:
+`oak-variants.png` is a compact 2×2 atlas derived from the user-provided `World_Textures` archive:
 
 - Source: `World_Textures/Nature/Trees/Model_01/Size_03.png`
-- Crop: first 52×96 cell (green oak)
-- Runtime use: regular, non-autumn oak trees in the overworld
-- Rendering: nearest-neighbour / canvas image smoothing disabled
+- Each cell: 52×96 px; atlas: 104×192 px
+- Top-left: green oak
+- Top-right: autumn oak
+- Bottom-left: bare/dead tree
+- Bottom-right: snow-covered tree
 
-The archive's `README.md` states that the original authors' licenses permit commercial use in games. The archive does not include per-asset author names or the original license texts, so those should be added if the original source pack's attribution details become available.
+Runtime use: ordinary oak trees select green or autumn art; dry/dead trees use the bare silhouette. A winter/snow flag can select the snow-covered cell. Canvas image smoothing is disabled for crisp pixel edges.
+
+The archive's `README.md` states that the original authors' licenses permit commercial use in games. It does not include per-asset author names or the original license texts, so those should be added if the original source pack's attribution details become available.
 
 If the image fails to load, the game keeps its existing procedural tree renderer.
