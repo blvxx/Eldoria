@@ -77,3 +77,7 @@ npm run context -- saveGame makeSaveSnapshot loadFromSave --out .ai-context.md
 
 
 The CI browser smoke test also starts a new game with the preview enabled, verifies that tree atlas images are actually drawn by the Canvas renderer, and attaches `tree-texture-preview-world.png` as a workflow artifact.
+
+
+### Stage 16 — предпросмотр деталей биомов
+Открой игру с параметром `?biomeDetailPreview=1`. Для одновременного просмотра деревьев Stage 15 и деталей земли используй `?assetPreview=1&biomeDetailPreview=1`. Предпросмотр добавляет только декоративные спрайты травы, растений, камней и прибрежных деталей. В пепельных горах сухая растительность встречается редко на серой поверхности; атласы используют отдельные обрезанные клетки, без смешивания соседних спрайтов. В обычной игре новые атласы не загружаются; генерация мира и столкновения не меняются.

@@ -6345,6 +6345,7 @@ function drawGroundWorld(z,cx,cy){
       drawWaterReflections(c*TS,r*TS,swamp,volcanic);
     }
   }
+  drawStage16BiomeDetailPreview(z,cx,cy);
   const vis=(x,y)=>x>cx-60&&x<cx+W+60&&y>cy-60&&y<cy+H+80;
   for(const f of z.flowers) if(vis(f.x,f.y)){
     // Розовые цветы получают пиксельный спрайт; остальные цветовые варианты сохраняют прежнюю отрисовку.
@@ -6358,6 +6359,78 @@ function drawGroundWorld(z,cx,cy){
   if(z.fences&&z.fences.length&&z.village) drawFences(z,vis);
   if(z.lair&&vis(z.lair.x,z.lair.y)) drawLairSite(z.lair,z);
 }
+
+// Stage 16 — opt-in biome ground details. Purely visual; reads tile data only.
+function stage16DetailHash(c,r,salt){
+  let h=(Math.imul(c|0,374761393)^Math.imul(r|0,668265263)^Math.imul(salt|0,2246822519))>>>0;
+  h=Math.imul(h^(h>>>13),1274126177)>>>0;
+  return ((h^(h>>>16))>>>0)/4294967296;
+}
+function drawStage16BiomeDetailPreview(z,cx,cy){
+  const assets=window.ELDORIA_BIOME_DETAIL_PREVIEW;
+  if(!assets||!assets.enabled||!assets.ready||!assets.floraLoaded||!assets.rocksLoaded||!assets.shoreLoaded) return;
+  if(!z||z.kind!=='world') return;
+  const cols=z.cols||WCOLS, rows=z.rows||WROWS, tiles=z.tiles;
+  const c0=Math.max(0,Math.floor(cx/TS)-1), c1=Math.min(cols-1,Math.floor((cx+W)/TS)+1);
+  const r0=Math.max(0,Math.floor(cy/TS)-1), r1=Math.min(rows-1,Math.floor((cy+H)/TS)+1);
+  const biome=z.id||'main';
+  const tileAt=(c,r)=>(c<0||r<0||c>=cols||r>=rows)?-1:tiles[r*cols+c];
+  const draw=(img,sx,sy,sw,sh,x,y,w,h,alpha=1)=>{
+    ctx.save(); ctx.globalAlpha*=alpha; ctx.imageSmoothingEnabled=false;
+    ctx.drawImage(img,sx,sy,sw,sh,Math.round(x-w/2),Math.round(y-h),Math.round(w),Math.round(h));
+    ctx.restore();
+  };
+  for(let r=r0;r<=r1;r++) for(let c=c0;c<=c1;c++){
+    const tile=tileAt(c,r);
+    if(tile!==TILE.GRASS&&tile!==TILE.DARK&&tile!==TILE.SAND) continue;
+    const x=c*TS+32, y=r*TS+32;
+    const around=[tileAt(c,r-1),tileAt(c+1,r),tileAt(c,r+1),tileAt(c-1,r)];
+    const shore=around.includes(TILE.WATER);
+    const transition=around.some(n=>n!==tile&&(n===TILE.GRASS||n===TILE.DARK||n===TILE.SAND));
+    const roll=stage16DetailHash(c,r,11), variant=stage16DetailHash(c,r,23);
+    const offsetX=(stage16DetailHash(c,r,37)-0.5)*22, offsetY=(stage16DetailHash(c,r,41)-0.5)*8;
+
+    // Flora atlas is an 8x2 grid of individually trimmed 32px sprite cells.
+    if(biome==='swamp'&&shore&&tile===TILE.SAND&&roll<0.42){
+      if(roll<0.22) draw(assets.shore,0,0,64,64,x+offsetX,y+offsetY,27,27,0.94);
+      else {
+        const col=variant<0.5?5:4;
+        draw(assets.flora,col*32,0,32,32,x+offsetX,y+offsetY,34,34,0.94);
+      }
+      continue;
+    }
+    if(biome==='ash'){
+      if((tile===TILE.DARK||tile===TILE.SAND||tile===TILE.GRASS)&&roll<0.12){
+        const col=8+Math.min(5,Math.floor(variant*6));
+        draw(assets.flora,col*32,32,32,32,x+offsetX,y+offsetY,34,34,0.92);
+      }else if(roll>0.95){
+        const sx=variant<0.5?64:96;
+        draw(assets.rocks,sx,0,32,48,x+offsetX,y+offsetY,24,35,0.96);
+      }
+      continue;
+    }
+    if(biome==='swamp'){
+      if((tile===TILE.GRASS||tile===TILE.DARK)&&roll<0.17){
+        const col=variant<0.28?5:variant<0.55?4:variant<0.8?3:2;
+        draw(assets.flora,col*32,0,32,32,x+offsetX,y+offsetY,34,34,0.9);
+      }else if(roll>0.975){
+        const sx=variant<0.5?64:96;
+        draw(assets.rocks,sx,0,32,48,x+offsetX,y+offsetY,23,34,0.94);
+      }
+      continue;
+    }
+    if(tile===TILE.GRASS&&roll<0.12){
+      const col=variant>0.94?6:Math.min(5,Math.floor(variant*6));
+      draw(assets.flora,col*32,0,32,32,x+offsetX,y+offsetY,34,34,0.92);
+    }else if(tile===TILE.DARK&&transition&&roll<0.1){
+      draw(assets.flora,4*32,0,32,32,x+offsetX,y+offsetY,32,32,0.9);
+    }else if(roll>0.988){
+      const sx=variant<0.5?0:32;
+      draw(assets.rocks,sx,0,32,48,x+offsetX,y+offsetY,22,32,0.94);
+    }
+  }
+}
+
 function drawArenaCrowd(x,y,c,r){
   const CL=['#c0392b','#2980b9','#27ae60','#8e44ad','#d35400','#f1c40f','#7f8c8d','#16a085'];
   for(let i=0;i<4;i++){
@@ -9620,6 +9693,37 @@ window.addEventListener('load',()=>{
       return;
     }
     console.info('[Stage 15] Tree atlas preview ready.');
+  });
+})();
+</script>
+
+
+<script id="eldoria-biome-detail-preview-loader">
+// Stage 16 preview is opt-in. The normal game never requests these decoration atlases.
+(function(){
+  const params=new URLSearchParams(location.search);
+  if(params.get('biomeDetailPreview')!=='1') return;
+  const load=(path)=>new Promise(resolve=>{
+    const img=new Image(); img.decoding='async';
+    img.addEventListener('load',()=>resolve({image:img,loaded:true}),{once:true});
+    img.addEventListener('error',()=>resolve({image:img,loaded:false}),{once:true});
+    img.src=new URL(path,document.baseURI).href;
+  });
+  const preview={enabled:true,ready:false,flora:null,rocks:null,shore:null,floraLoaded:false,rocksLoaded:false,shoreLoaded:false};
+  window.ELDORIA_BIOME_DETAIL_PREVIEW=preview;
+  Promise.all([
+    load('assets/textures/biome-preview/ground-flora-atlas.webp'),
+    load('assets/textures/biome-preview/ground-rocks-atlas.webp'),
+    load('assets/textures/biome-preview/shore-rock.webp')
+  ]).then(([flora,rocks,shore])=>{
+    preview.flora=flora.image; preview.rocks=rocks.image; preview.shore=shore.image;
+    preview.floraLoaded=flora.loaded; preview.rocksLoaded=rocks.loaded; preview.shoreLoaded=shore.loaded;
+    preview.ready=true;
+    if(!flora.loaded||!rocks.loaded||!shore.loaded){
+      console.warn('[Stage 16] One or more biome detail atlases failed to load; the regular ground renderer remains active.');
+      return;
+    }
+    console.info('[Stage 16] Biome ground detail preview ready.');
   });
 })();
 </script>

@@ -3,14 +3,18 @@ const {chromium}=require('playwright');
  const browser=await chromium.launch({headless:true});
  try{
   const page=await browser.newPage(),errors=[];
-  const defaultTreeAssetRequests=[];
-  page.on('request',req=>{if(req.url().includes('/assets/textures/tree-preview/'))defaultTreeAssetRequests.push(req.url())});
+  const defaultTreeAssetRequests=[],defaultBiomeAssetRequests=[];
+  page.on('request',req=>{
+   if(req.url().includes('/assets/textures/tree-preview/'))defaultTreeAssetRequests.push(req.url());
+   if(req.url().includes('/assets/textures/biome-preview/'))defaultBiomeAssetRequests.push(req.url());
+  });
   page.on('pageerror',e=>errors.push(e.message));
   page.on('console',m=>{if(m.type()==='error')errors.push(m.text())});
   const response=await page.goto('http://127.0.0.1:4173/',{waitUntil:'domcontentloaded'});
   if(!response||!response.ok())throw new Error('Game page failed to load');
   await page.waitForTimeout(1000);
   if(defaultTreeAssetRequests.length)throw new Error('Tree preview assets were requested without ?assetPreview=1');
+  if(defaultBiomeAssetRequests.length)throw new Error('Biome detail assets were requested without ?biomeDetailPreview=1');
   await page.waitForFunction(()=>window.__eldoriaWorldSprites&&window.__eldoriaWorldSprites.bonfireLoaded&&window.__eldoriaWorldSprites.oakLoaded&&window.__eldoriaWorldSprites.pineLoaded&&window.__eldoriaWorldSprites.bushLoaded&&window.__eldoriaWorldSprites.rockLoaded&&window.__eldoriaWorldSprites.flowerLoaded&&window.__eldoriaWorldSprites.housesLoaded&&window.__eldoriaWorldSprites.towerLoaded,null,{timeout:5000});
   const worldSpriteInfo=await page.evaluate(()=>({loaded:window.__eldoriaWorldSprites.bonfireLoaded,frame:window.__eldoriaWorldSprites.bonfireFrame,oakLoaded:window.__eldoriaWorldSprites.oakLoaded,pineLoaded:window.__eldoriaWorldSprites.pineLoaded,bushLoaded:window.__eldoriaWorldSprites.bushLoaded,rockLoaded:window.__eldoriaWorldSprites.rockLoaded,flowerLoaded:window.__eldoriaWorldSprites.flowerLoaded,housesLoaded:window.__eldoriaWorldSprites.housesLoaded,towerLoaded:window.__eldoriaWorldSprites.towerLoaded}));
   if(!worldSpriteInfo.loaded)throw new Error('Bonfire world sprite did not load');
@@ -159,6 +163,72 @@ const {chromium}=require('playwright');
   await treePreviewPage.screenshot({path:'artifacts/tree-texture-preview-world.png',fullPage:true});
   console.log('Stage 15 forest preview:',JSON.stringify({forestTarget,previewDrawCounts}));
   await treePreviewPage.close();
+
+  // Stage 16 — exercise biome-specific ground details in all three overworld maps.
+  const biomePage=await browser.newPage(),biomeErrors=[];
+  await biomePage.addInitScript(()=>{
+   window.__eldoriaBiomeDetailDraws=[];
+   const original=CanvasRenderingContext2D.prototype.drawImage;
+   CanvasRenderingContext2D.prototype.drawImage=function(image,...args){
+    if(image&&typeof image.src==='string'&&image.src.includes('/assets/textures/biome-preview/')&&args.length>=8){
+     window.__eldoriaBiomeDetailDraws.push({url:image.src,sx:args[0],sy:args[1]});
+    }
+    return original.call(this,image,...args);
+   };
+  });
+  biomePage.on('pageerror',e=>biomeErrors.push(e.message));
+  biomePage.on('console',m=>{if(m.type()==='error')biomeErrors.push(m.text())});
+  const biomeResponse=await biomePage.goto('http://127.0.0.1:4173/?assetPreview=1&biomeDetailPreview=1',{waitUntil:'domcontentloaded'});
+  if(!biomeResponse||!biomeResponse.ok())throw new Error('Biome detail preview URL failed to load');
+  await biomePage.waitForFunction(()=>window.ELDORIA_BIOME_DETAIL_PREVIEW&&window.ELDORIA_BIOME_DETAIL_PREVIEW.ready,null,{timeout:5000});
+  const biomeAssets=await biomePage.evaluate(()=>{
+   const p=window.ELDORIA_BIOME_DETAIL_PREVIEW;
+   return {
+    flora:p.floraLoaded&&[p.flora.naturalWidth,p.flora.naturalHeight],
+    rocks:p.rocksLoaded&&[p.rocks.naturalWidth,p.rocks.naturalHeight],
+    shore:p.shoreLoaded&&[p.shore.naturalWidth,p.shore.naturalHeight]
+   };
+  });
+  if(JSON.stringify(biomeAssets.flora)!==JSON.stringify([256,64]))throw new Error('Unexpected flora atlas dimensions: '+JSON.stringify(biomeAssets));
+  if(JSON.stringify(biomeAssets.rocks)!==JSON.stringify([128,48]))throw new Error('Unexpected rocks atlas dimensions: '+JSON.stringify(biomeAssets));
+  if(JSON.stringify(biomeAssets.shore)!==JSON.stringify([64,64]))throw new Error('Unexpected shoreline sprite dimensions: '+JSON.stringify(biomeAssets));
+  if(biomeErrors.length)throw new Error(biomeErrors.join('\\n'));
+  await biomePage.locator('#playerName').fill('Stage16 QA');
+  await biomePage.locator('#startBtn').click();
+  await biomePage.locator('#game').waitFor({state:'visible',timeout:5000});
+  await biomePage.waitForTimeout(500);
+  if(await biomePage.locator('#modal').evaluate(el=>el.classList.contains('open'))) await biomePage.keyboard.press('Escape');
+  const biomeScenes=[
+   {id:'main',x:2250,y:1000,expected:'flora'},
+   {id:'swamp',x:2560,y:450,expected:'shore'},
+   {id:'ash',x:1050,y:400,expected:'ash'}
+  ];
+  for(const scene of biomeScenes){
+   await biomePage.evaluate(({id,x,y})=>{
+    switchMap(id,x,y);
+    state.world.enemies=[];
+    state.world.npcs=[];
+    state.player.x=x;state.player.y=y;
+    state.player.vx=0;state.player.vy=0;
+    snapCamera();
+    window.__eldoriaBiomeDetailDraws.length=0;
+   },scene);
+   await biomePage.waitForTimeout(550);
+   const counts=await biomePage.evaluate(()=>{
+    const calls=window.__eldoriaBiomeDetailDraws;
+    return {
+     flora:calls.filter(c=>c.url.includes('ground-flora-atlas.webp')).length,
+     rocks:calls.filter(c=>c.url.includes('ground-rocks-atlas.webp')).length,
+     shore:calls.filter(c=>c.url.includes('shore-rock.webp')).length
+    };
+   });
+   if(scene.expected==='ash'){
+    if(counts.flora===0||counts.rocks===0)throw new Error('Stage 16 ash scene must draw dry flora and rocks: '+JSON.stringify(counts));
+   }else if(counts[scene.expected]===0)throw new Error('Stage 16 '+scene.id+' scene did not draw expected '+scene.expected+' details: '+JSON.stringify(counts));
+   await biomePage.screenshot({path:'artifacts/biome-details-'+scene.id+'.png',fullPage:true});
+   console.log('Stage 16 biome detail scene:',JSON.stringify({id:scene.id,counts}));
+  }
+  await biomePage.close();
 
   await page.screenshot({path:'artifacts/eldoria-smoke.png',fullPage:true}).catch(()=>{});
   console.log('PASS: game loads; creator, Dev Console, safe report and opt-in tree texture preview work');
