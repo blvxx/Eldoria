@@ -39,6 +39,7 @@ test('Stage 22 dynamic lighting is opt-in, bounded and reuses the existing Canva
  const outpostStart=html.indexOf('function drawOutpost(o)',bonfireStart);
  const bonfire=html.slice(bonfireStart,outpostStart);
  assert.match(bonfire,/firePulse/);
+ assert.match(bonfire,/fireBob=stage22\?firePulse:Math\.sin\(state\.time\*10\)/,'default bonfire pulse must match the pre-preview renderer');
  assert.match(bonfire,/ELDORIA_DYNAMIC_LIGHTING_PREVIEW/);
  const groundStart=html.indexOf('function drawGroundWorld(z,cx,cy){');
  const groundEnd=html.indexOf('function stage16DetailHash',groundStart);

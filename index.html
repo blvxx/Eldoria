@@ -2938,7 +2938,7 @@ function drawTorch(t){
   ctx.fillStyle='#ffe9a8'; P(); ctx.moveTo(0,2); ctx.quadraticCurveTo(-2,-5,2,-10-fl*.25); ctx.quadraticCurveTo(8,-4,2,2); ctx.closePath(); ctx.fill(); ctx.restore();
   for(let i=0;i<(stage22?4:2);i++){
     const q=(tm*(stage22?18:16)+t.x*.11+i*7)%(stage22?24:18);
-    const emberX=t.x+sway+Math.sin(tm*(stage22?5.1:4)+i+t.x)*2.2;
+    const emberX=t.x+sway+Math.sin(tm*(stage22?5.1:4)+i+t.x)*(stage22?2.2:2);
     fillC(emberX,t.y-48-q,stage22?0.9+(i%2)*0.18:1.05,'#ffc56c');
   }
 }
@@ -4109,8 +4109,8 @@ function drawCampSite(c){
   }
   shadow(x,y+12,16,5); for(let i=0;i<5;i++) fillC(x+Math.cos(i*1.3)*9,y+10+Math.sin(i*1.3)*4,3.5,'#5d4037');
   const stage22=window.ELDORIA_DYNAMIC_LIGHTING_PREVIEW&&window.ELDORIA_DYNAMIC_LIGHTING_PREVIEW.enabled;
-  const firePulse=Math.sin(state.time*11+x*.013);
-  glowC(x,y+4+firePulse*1.5,stage22?9+firePulse*.8:6,c.freed?'#f5b041':'#e67e22',stage22?24:16);
+  const firePulse=Math.sin(state.time*11+x*.013), fireBob=stage22?firePulse:Math.sin(state.time*10);
+  glowC(x,y+4+fireBob*1.5,stage22?9+firePulse*.8:6,c.freed?'#f5b041':'#e67e22',stage22?24:16);
   if(stage22){for(let i=0;i<3;i++){const phase=state.time*(2.4+i*.31)+i*2.1+x*.003,rise=(state.time*(9+i*1.7)+i*11+x*.017)%28;fillC(x+Math.sin(phase)*5,y+2-rise,.8+(i%2)*.25,c.freed?'#ffd27d':'#ffb05e');}}
   drawBonfireSprite(x,y+6,1);
   const bx=x+40, by=y+10;
