@@ -69,8 +69,16 @@ const {chromium}=require('playwright');
    window.__eldoriaPreviewDrawCalls=[];
    const original=CanvasRenderingContext2D.prototype.drawImage;
    CanvasRenderingContext2D.prototype.drawImage=function(image,...args){
-    if(image&&typeof image.src==='string'&&image.src.includes('/assets/textures/tree-preview/')){
-     window.__eldoriaPreviewDrawCalls.push({url:image.src,sx:args[0],sy:args[1],sw:args[2],sh:args[3]});
+    if(image&&typeof image.src==='string'&&image.src.includes('/assets/textures/tree-preview/')&&args.length>=8){
+     const m=this.getTransform(),dx=args[4],dy=args[5],dw=args[6],dh=args[7];
+     const corners=[
+      [dx,dy],[dx+dw,dy],[dx,dy+dh],[dx+dw,dy+dh]
+     ].map(([x,y])=>({x:m.a*x+m.c*y+m.e,y:m.b*x+m.d*y+m.f}));
+     const xs=corners.map(p=>p.x),ys=corners.map(p=>p.y);
+     window.__eldoriaPreviewDrawCalls.push({
+      url:image.src,sx:args[0],sy:args[1],sw:args[2],sh:args[3],
+      screen:{left:Math.min(...xs),top:Math.min(...ys),right:Math.max(...xs),bottom:Math.max(...ys)}
+     });
     }
     return original.call(this,image,...args);
    };
@@ -98,35 +106,52 @@ const {chromium}=require('playwright');
   }
   const forestTarget=await treePreviewPage.evaluate(()=>{
    const trees=(state.zone&&state.zone.solids||[]).filter(o=>o.draw==='tree');
+   const anchors=trees.filter(t=>t.kind==='oak');
    let best=null,bestScore=-1;
-   for(const anchor of trees){
-    const nearby=trees.filter(t=>Math.abs(t.x-anchor.x)<560&&Math.abs(t.y-anchor.y)<340);
-    const oaks=nearby.filter(t=>t.kind==='oak').length;
-    const dead=nearby.filter(t=>t.kind==='dead').length;
-    const conifers=nearby.filter(t=>t.kind==='pine').length;
-    const score=nearby.length+Math.min(oaks,conifers)*70+dead*0.1;
+   for(const anchor of anchors){
+    state.player.x=anchor.x;state.player.y=anchor.y;
+    state.player.vx=0;state.player.vy=0;
+    snapCamera();
+    const camera={x:state.camera.x,y:state.camera.y};
+    const project=t=>({
+     x:W/2+CAMERA_ZOOM*(t.x-W/2-camera.x),
+     y:H/2+CAMERA_ZOOM*(t.y-H/2-camera.y)
+    });
+    // Count only tree bases projected into the unobstructed central play area.
+    const visible=trees.filter(t=>{
+     const p=project(t);
+     return p.x>360&&p.x<1010&&p.y>180&&p.y<585;
+    });
+    const oaks=visible.filter(t=>t.kind==='oak').length;
+    const conifers=visible.filter(t=>t.kind==='pine').length;
+    const score=Math.min(oaks,conifers)*100+oaks+conifers;
     if(oaks&&conifers&&score>bestScore){
      bestScore=score;
-     best={x:anchor.x,y:anchor.y,count:nearby.length,oaks,dead,conifers};
+     best={x:anchor.x,y:anchor.y,oaks,conifers,visibleTrees:visible.length,camera};
     }
    }
-   if(!best)return {available:false,treeCount:trees.length};
+   if(!best)return {available:false,treeCount:trees.length,oakAnchors:anchors.length};
    state.player.x=best.x;state.player.y=best.y;
    state.player.vx=0;state.player.vy=0;
    snapCamera();
+   window.__eldoriaPreviewDrawCalls.length=0;
    return {available:true,...best};
   });
-  if(!forestTarget.available)throw new Error('No mixed broadleaf/conifer cluster found for the Stage 15 visual smoke test: '+JSON.stringify(forestTarget));
+  if(!forestTarget.available)throw new Error('No mixed oak/conifer cluster was found inside the visible forest frame: '+JSON.stringify(forestTarget));
   await treePreviewPage.waitForTimeout(900);
   const previewDrawCounts=await treePreviewPage.evaluate(()=>{
-   const calls=window.__eldoriaPreviewDrawCalls;
+   const inClearFrame=c=>{
+    const b=c.screen;
+    return b&&b.right>360&&b.left<1010&&b.bottom>180&&b.top<585;
+   };
+   const calls=window.__eldoriaPreviewDrawCalls.filter(inClearFrame);
    return {
     oak:calls.filter(c=>c.url.includes('broadleaf-atlas.webp')&&c.sx<304).length,
     dead:calls.filter(c=>c.url.includes('broadleaf-atlas.webp')&&c.sx===304).length,
     conifers:calls.filter(c=>c.url.includes('conifers-atlas.webp')).length
    };
   });
-  if(previewDrawCounts.oak===0||previewDrawCounts.conifers===0)throw new Error('The green/autumn oak and conifer sprites must both be drawn in the forest scene: '+JSON.stringify({forestTarget,previewDrawCounts}));
+  if(previewDrawCounts.oak===0||previewDrawCounts.conifers===0)throw new Error('Both broadleaf and conifer sprites must be drawn inside the visible forest frame: '+JSON.stringify({forestTarget,previewDrawCounts}));
   await treePreviewPage.screenshot({path:'artifacts/tree-texture-preview-world.png',fullPage:true});
   console.log('Stage 15 forest preview:',JSON.stringify({forestTarget,previewDrawCounts}));
   await treePreviewPage.close();
