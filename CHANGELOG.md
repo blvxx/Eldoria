@@ -131,3 +131,12 @@
 - Preview enabled only with `?dynamicLightingPreview=1`; maximum 20 colored sources per frame and six visible Ash lava-tile lights.
 - Default rendering, gameplay entities, collision, world generation, combat, economy and save data remain unchanged.
 - Added static regression coverage and Chromium verification for cave, crypt, lava dungeon and Ash-map lava lighting.
+
+
+## Stage 23 — opt-in parallax and world atmosphere preview
+- Added two deterministic distant silhouette layers with slower camera movement and biome-specific ridge palettes for the kingdom, swamp and Ash lands.
+- Added a subtle foreground frame at the screen edges, swamp reeds / Ash rock silhouettes and a low atmospheric band.
+- Extended existing large-object shadows with a soft radial penumbra, capped at 28 secondary passes per frame.
+- Enabled only with `?parallaxAtmospherePreview=1`; no new assets, network requests, gameplay entities or random-number calls.
+- Default rendering and existing directional shadows remain unchanged when the preview flag is absent.
+- Added static regression tests and Chromium coverage for all three world biomes.
