@@ -2755,7 +2755,7 @@ function drawHouseSprite(h){
   const image=eldoriaWorldSpriteAssets.houses;
   if(!image.complete||image.naturalWidth!==192||image.naturalHeight!==96||h.stilts) return false;
   const style=Math.max(0,Math.min(2,Number(h.spriteStyle)||0));
-  const scale=Math.max(.9,Math.min(1.22,(h.w||150)/140));
+  const scale=Math.max(1.4,Math.min(2.45,(h.w||150)/70));
   const width=64*scale,height=96*scale;
   const x=h.x+h.w/2-width/2, y=h.y+h.h-height+10*scale;
   const smoothing=ctx.imageSmoothingEnabled;

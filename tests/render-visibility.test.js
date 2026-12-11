@@ -75,6 +75,7 @@ test('main village houses use the three-variant building atlas and keep a proced
   assert.match(html, /houses\.src = 'assets\/textures\/buildings\/houses-atlas\.png'/);
   assert.match(html, /image\.naturalWidth!==192\|\|image\.naturalHeight!==96\|\|h\.stilts/);
   assert.match(html, /ctx\.drawImage\(image,style\*64,0,64,96/);
+  assert.match(html, /Math\.max\(1\.4,Math\.min\(2\.45,\(h\.w\|\|150\)\/70\)\)/);
   assert.match(html, /if\(!h\.stilts&&drawHouseSprite\(h\)\) return/);
   assert.match(html, /spriteStyle:0/);
   assert.match(html, /get housesLoaded/);
