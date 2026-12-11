@@ -36,3 +36,11 @@ test('world campsites use the four-frame bonfire sprite with a safe fallback', (
   assert.match(html, /drawBonfireSprite\(x,y\+6,1\)/);
   assert.match(html, /glowC\(x,y\+4\+Math\.sin\(state\.time\*10\)/);
 });
+
+test('regular oak trees use the pixel-art sprite with a procedural fallback', () => {
+  assert.match(html, /function drawTreeSprite\(t\)/);
+  assert.match(html, /image\.naturalWidth!==52\|\|image\.naturalHeight!==96/);
+  assert.match(html, /t\.kind==='oak'&&!t\.autumn&&drawTreeSprite\(t\)/);
+  assert.match(html, /oak\.src = 'assets\/textures\/nature\/oak\.png'/);
+  assert.match(html, /oakLoaded/);
+});
