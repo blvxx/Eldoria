@@ -27,3 +27,12 @@ test('game remains a self-contained HTML document', () => {
   assert.match(html, /<script>/);
   assert.match(html, /<\/html>\s*$/);
 });
+
+test('world campsites use the four-frame bonfire sprite with a safe fallback', () => {
+  assert.match(html, /function drawBonfireSprite\(x,y,scale=1\)/);
+  assert.match(html, /image\.naturalWidth!==128\|\|image\.naturalHeight!==32\) return false/);
+  assert.match(html, /Math\.floor\(\(state\.time\|\|0\)\*10\)%4/);
+  assert.match(html, /ctx\.imageSmoothingEnabled=false/);
+  assert.match(html, /drawBonfireSprite\(x,y\+6,1\)/);
+  assert.match(html, /glowC\(x,y\+4\+Math\.sin\(state\.time\*10\)/);
+});
