@@ -35,14 +35,16 @@
 
     const loader = new AssetLoader();
     const config = ASSET_MANIFEST.bonfire;
-    const image = await loader.loadImage('bonfire', config.src);
-    const sprite = new Sprite({
-      image,
+    const sprite = await Sprite.load({
+      loader,
+      key: 'bonfire',
+      src: config.src,
       frameWidth: config.frameWidth,
       frameHeight: config.frameHeight,
       animations: config.animations,
       defaultAnimation: 'idle'
     });
+    const image = loader.get('bonfire');
 
     // Переиспользуем настройки отрисовки — никаких новых объектов внутри кадра.
     const drawOptions = { scale: 4, anchorX: 0.5, anchorY: 1 };
