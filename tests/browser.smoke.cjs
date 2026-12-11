@@ -76,7 +76,7 @@ const {chromium}=require('playwright');
      ].map(([x,y])=>({x:m.a*x+m.c*y+m.e,y:m.b*x+m.d*y+m.f}));
      const xs=corners.map(p=>p.x),ys=corners.map(p=>p.y);
      window.__eldoriaPreviewDrawCalls.push({
-      url:image.src,sx:args[0],sy:args[1],sw:args[2],sh:args[3],
+      url:image.src,sx:args[0],sy:args[1],sw:args[2],sh:args[3],alpha:this.globalAlpha,
       screen:{left:Math.min(...xs),top:Math.min(...ys),right:Math.max(...xs),bottom:Math.max(...ys)}
      });
     }
@@ -122,12 +122,15 @@ const {chromium}=require('playwright');
      const p=project(t);
      return p.x>360&&p.x<1010&&p.y>180&&p.y<585;
     });
-    const oaks=visible.filter(t=>t.kind==='oak').length;
-    const conifers=visible.filter(t=>t.kind==='pine').length;
-    const score=Math.min(oaks,conifers)*100+oaks+conifers;
-    if(oaks&&conifers&&score>bestScore){
+    const actors=[state.player,...(state.zone?.npcs||[]),...(state.zone?.enemies||[]),...(state.allies||[])];
+    const hidesActor=t=>actors.some(a=>a&&!a.dead&&a.alive!==false&&a.x!=null&&a.y!=null&&
+     Math.abs(a.x-t.x)<39*t.s&&a.y<t.y+3*t.s&&a.y>t.y-104*t.s);
+    const clearOaks=visible.filter(t=>t.kind==='oak'&&!hidesActor(t));
+    const clearPines=visible.filter(t=>t.kind==='pine'&&!hidesActor(t));
+    const score=Math.min(clearOaks.length,clearPines.length)*100+clearOaks.length+clearPines.length;
+    if(clearOaks.length&&clearPines.length&&score>bestScore){
      bestScore=score;
-     best={x:anchor.x,y:anchor.y,oaks,conifers,visibleTrees:visible.length,camera};
+     best={x:anchor.x,y:anchor.y,oaks:clearOaks.length,conifers:clearPines.length,visibleTrees:visible.length,camera};
     }
    }
    if(!best)return {available:false,treeCount:trees.length,oakAnchors:anchors.length};
@@ -146,9 +149,10 @@ const {chromium}=require('playwright');
    };
    const calls=window.__eldoriaPreviewDrawCalls.filter(inClearFrame);
    return {
-    oak:calls.filter(c=>c.url.includes('broadleaf-atlas.webp')&&c.sx<304).length,
+    oak:calls.filter(c=>c.url.includes('broadleaf-atlas.webp')&&c.sx<304&&c.alpha>0.8).length,
+    oakFaded:calls.filter(c=>c.url.includes('broadleaf-atlas.webp')&&c.sx<304&&c.alpha<=0.8).length,
     dead:calls.filter(c=>c.url.includes('broadleaf-atlas.webp')&&c.sx===304).length,
-    conifers:calls.filter(c=>c.url.includes('conifers-atlas.webp')).length
+    conifers:calls.filter(c=>c.url.includes('conifers-atlas.webp')&&c.alpha>0.8).length
    };
   });
   if(previewDrawCounts.oak===0||previewDrawCounts.conifers===0)throw new Error('Both broadleaf and conifer sprites must be drawn inside the visible forest frame: '+JSON.stringify({forestTarget,previewDrawCounts}));
