@@ -57,6 +57,18 @@ export class Sprite {
     });
   }
 
+  /**
+   * Асинхронно создаёт Sprite по URL изображения через общий AssetLoader.
+   * Так Sprite принимает путь к PNG, а загрузка и кэш остаются в одном месте.
+   */
+  static async load({ loader, key, src, ...spriteOptions } = {}) {
+    if (!loader || typeof loader.loadImage !== 'function') {
+      throw new TypeError('[Sprite] Для загрузки по URL нужен AssetLoader');
+    }
+    const image = await loader.loadImage(key, src);
+    return new Sprite({ ...spriteOptions, image });
+  }
+
   play(name, { restart = true } = {}) {
     const animation = this.animations.get(name);
     if (!animation) {
