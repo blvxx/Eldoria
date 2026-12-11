@@ -15,7 +15,7 @@ test('Stage 16 biome detail preview is opt-in and does not mutate world objects'
  assert.match(drawBody,/biome==='ash'/);
  assert.match(drawBody,/stage16DetailHash\(c,r,/);
  assert.match(drawBody,/draw\(assets\.flora,col\*32,0,32,32/,'flora crops must use the true 32px sprite-cell grid');
- assert.match(drawBody,/draw\(assets\.rocks,sx,0,32,32/,'rock crops must use standalone 32px cells');
+ assert.match(drawBody,/draw\(assets\.rocks,sx,0,32,48/,'rock crops must use complete 32×48 sprite cells');
  assert.doesNotMatch(drawBody,/z\.solids|z\.bushes|z\.flowers|\.push\(|\.splice\(|state\.player/,'preview must be visual-only and must not mutate gameplay state');
  assert.match(html,/if\(!assets\|\|!assets\.enabled\|\|!assets\.ready\|\|!assets\.floraLoaded\|\|!assets\.rocksLoaded\|\|!assets\.shoreLoaded\) return/);
 });

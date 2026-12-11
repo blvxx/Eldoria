@@ -6405,7 +6405,7 @@ function drawStage16BiomeDetailPreview(z,cx,cy){
         draw(assets.flora,col*32,32,32,32,x+offsetX,y+offsetY,34,34,0.92);
       }else if(roll>0.95){
         const sx=variant<0.5?64:96;
-        draw(assets.rocks,sx,0,32,32,x+offsetX,y+offsetY,25,27,0.96);
+        draw(assets.rocks,sx,0,32,48,x+offsetX,y+offsetY,24,35,0.96);
       }
       continue;
     }
@@ -6415,7 +6415,7 @@ function drawStage16BiomeDetailPreview(z,cx,cy){
         draw(assets.flora,col*32,0,32,32,x+offsetX,y+offsetY,34,34,0.9);
       }else if(roll>0.975){
         const sx=variant<0.5?64:96;
-        draw(assets.rocks,sx,0,32,32,x+offsetX,y+offsetY,24,26,0.94);
+        draw(assets.rocks,sx,0,32,48,x+offsetX,y+offsetY,23,34,0.94);
       }
       continue;
     }
@@ -6426,7 +6426,7 @@ function drawStage16BiomeDetailPreview(z,cx,cy){
       draw(assets.flora,4*32,0,32,32,x+offsetX,y+offsetY,32,32,0.9);
     }else if(roll>0.988){
       const sx=variant<0.5?0:32;
-      draw(assets.rocks,sx,0,32,32,x+offsetX,y+offsetY,23,25,0.94);
+      draw(assets.rocks,sx,0,32,48,x+offsetX,y+offsetY,22,32,0.94);
     }
   }
 }
