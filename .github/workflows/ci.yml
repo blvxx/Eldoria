@@ -2,7 +2,7 @@ name: Eldoria CI
 
 on:
   push:
-    branches: [main, 'feature/**', 'stage15/**']
+    branches: [main, 'feature/**', 'stage15/**', 'stage16/**']
   pull_request:
     branches: [main, 'feature/**']
 
