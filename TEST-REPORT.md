@@ -153,5 +153,8 @@
 ## Stage 23 — parallax and biome atmosphere preview
 - Static regression tests cover the opt-in URL guard, two background layers, three foreground layers, biome palettes, deterministic rendering, 28-pass shadow cap and no gameplay/save mutation.
 - Chromium smoke coverage checks the disabled default mode and captures the enabled preview in the main kingdom, swamp and Ash lands. The test moves the hero next to an existing tree to exercise real large-object shadow drawing.
-- Final push/PR CI results and screenshot artifact will be appended after the Stage 23 workflow completes.
+- Final push CI run #187 and PR CI run #188 both completed successfully; static suite: 55/55, `npm run index` generated 828 symbols, and `git diff --exit-code -- CODE_INDEX.md` passed.
+- Chromium PR run #188 verified all three open-world biomes: `main` (2 background / 3 foreground layers, 28 soft-shadow passes), `swamp` (2 / 3, 28 passes), and `ash` (2 / 3, 7 passes). The 28-pass cap was respected.
+- Real browser save → backup → reload → continue round-trip (schema v4) passed.
+- [Chromium screenshots and smoke-test artifact](https://github.com/blvxx/Eldoria/actions/runs/48899536907/artifacts/16581209221).
 - Owner-side visual review remains pending; keep the preview opt-in until edge readability and frame cost are reviewed in a normal browser.
