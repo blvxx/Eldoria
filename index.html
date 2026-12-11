@@ -2695,8 +2695,16 @@ function drawBush(b){
     ctx.fillStyle='#5d4037'; for(const ox of [-5,2,6]) fillE(b.x+ox+sw,b.y-24-(ox&3),1.8,4.5,'#6d4c41');
     return;
   }
-  shadow(b.x,b.y+1,16,5);
-  fillC(b.x-8,b.y-8,9,'#2e7d32'); fillC(b.x+8,b.y-8,9,'#2e7d32'); fillC(b.x,b.y-14,11,'#388e3c'); fillC(b.x-3,b.y-17,5,'#4caf50');
+  shadow(b.x,b.y+1,13,4);
+  const bushSprite=eldoriaWorldSpriteAssets.bush;
+  if(bushSprite.complete&&bushSprite.naturalWidth===24&&bushSprite.naturalHeight===24){
+    const smoothing=ctx.imageSmoothingEnabled;
+    ctx.save(); ctx.imageSmoothingEnabled=false;
+    ctx.drawImage(bushSprite,0,0,24,24,Math.round(b.x-12),Math.round(b.y-24),24,24);
+    ctx.restore(); ctx.imageSmoothingEnabled=smoothing;
+  }else{
+    fillC(b.x-8,b.y-8,9,'#2e7d32'); fillC(b.x+8,b.y-8,9,'#2e7d32'); fillC(b.x,b.y-14,11,'#388e3c'); fillC(b.x-3,b.y-17,5,'#4caf50');
+  }
   if(b.berries) for(let i=0;i<4;i++) fillC(b.x-8+i*5,b.y-10+(i%2)*5,1.8,'#c0392b');
 }
 const isNightish = ()=>{ const ph=state.timeOfDay/DAY_LEN*TAU; return Math.cos(ph)<0.1; };
@@ -3927,7 +3935,12 @@ const eldoriaWorldSpriteAssets = (() => {
   pine.src = 'assets/textures/nature/pine.png';
   pine.onload = () => console.debug('[DEBUG] World sprite loaded: pine tree');
   pine.onerror = () => console.warn('[DEBUG] World sprite unavailable: pine tree; keeping procedural tree renderer');
-  return { bonfire, oakVariants, pine };
+  const bush = new Image();
+  bush.decoding = 'async';
+  bush.src = 'assets/textures/nature/bush.png';
+  bush.onload = () => console.debug('[DEBUG] World sprite loaded: bush');
+  bush.onerror = () => console.warn('[DEBUG] World sprite unavailable: bush; keeping procedural bush renderer');
+  return { bonfire, oakVariants, pine, bush };
 })();
 
 function drawBonfireSprite(x,y,scale=1){
@@ -3949,7 +3962,8 @@ window.__eldoriaWorldSprites = {
   get bonfireLoaded(){ const image=eldoriaWorldSpriteAssets.bonfire; return image.complete&&image.naturalWidth===128&&image.naturalHeight===32; },
   get bonfireFrame(){ return Math.floor((state.time||0)*10)%4; },
   get oakLoaded(){ const image=eldoriaWorldSpriteAssets.oakVariants; return image.complete&&image.naturalWidth===104&&image.naturalHeight===192; },
-  get pineLoaded(){ const image=eldoriaWorldSpriteAssets.pine; return image.complete&&image.naturalWidth===48&&image.naturalHeight===80; }
+  get pineLoaded(){ const image=eldoriaWorldSpriteAssets.pine; return image.complete&&image.naturalWidth===48&&image.naturalHeight===80; },
+  get bushLoaded(){ const image=eldoriaWorldSpriteAssets.bush; return image.complete&&image.naturalWidth===24&&image.naturalHeight===24; }
 };
 
 function drawCampSite(c){
