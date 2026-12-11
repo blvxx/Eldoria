@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Эльдория — Sprite Engine Lab</title>
+  <style>
+    :root { color-scheme: dark; font-family: system-ui, sans-serif; background: #101725; color: #e8edf5; }
+    * { box-sizing: border-box; }
+    body { margin: 0; min-height: 100vh; display: grid; place-items: center; padding: 24px; }
+    main { width: min(100%, 760px); text-align: center; }
+    h1 { color: #e7c477; font-size: 1.4rem; margin: 0 0 8px; }
+    p { color: #aebbd0; margin: 0 0 18px; }
+    canvas { display: block; width: min(100%, 640px); height: auto; margin: auto; border: 1px solid #6c5730; border-radius: 8px; background: #182337; image-rendering: pixelated; }
+    #status { min-height: 1.5em; margin-top: 12px; color: #d7bd7d; font: 13px/1.5 ui-monospace, monospace; }
+  </style>
+</head>
+<body>
+  <main>
+    <h1>Эльдория · Sprite Engine Lab</h1>
+    <p>Проверка загрузки PNG, кадровой анимации и целочисленного масштабирования.</p>
+    <canvas id="stage" width="320" height="240" aria-label="Анимированный костёр"></canvas>
+    <div id="status">Загрузка спрайта…</div>
+  </main>
+
+  <script type="module">
+    import { AssetLoader } from '../src/assets/AssetLoader.mjs';
+    import { ASSET_MANIFEST } from '../src/assets/AssetManifest.mjs';
+    import { Sprite } from '../src/rendering/Sprite.mjs';
+
+    const canvas = document.getElementById('stage');
+    const ctx = canvas.getContext('2d');
+    const status = document.getElementById('status');
+    ctx.imageSmoothingEnabled = false;
+
+    const loader = new AssetLoader();
+    const config = ASSET_MANIFEST.bonfire;
+    const image = await loader.loadImage('bonfire', config.src);
+    const sprite = new Sprite({
+      image,
+      frameWidth: config.frameWidth,
+      frameHeight: config.frameHeight,
+      animations: config.animations,
+      defaultAnimation: 'idle'
+    });
+
+    // Переиспользуем настройки отрисовки — никаких новых объектов внутри кадра.
+    const drawOptions = { scale: 4, anchorX: 0.5, anchorY: 1 };
+    let previousTime = 0;
+    let frameCount = 0;
+
+    window.spriteLab = {
+      ready: true,
+      sprite,
+      image,
+      get frame() { return sprite.frameIndex; },
+      get frameCount() { return frameCount; }
+    };
+    status.textContent = 'Готово · 4 кадра · 100 мс на кадр · масштаб ×4';
+    console.debug('[DEBUG] Sprite lab ready: bonfire');
+
+    function render(now) {
+      const deltaTime = previousTime ? Math.min(now - previousTime, 250) : 0;
+      previousTime = now;
+      sprite.update(deltaTime);
+
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      ctx.fillStyle = '#182337';
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+      ctx.fillStyle = '#29364a';
+      ctx.fillRect(0, 190, canvas.width, 50);
+      sprite.draw(ctx, 160, 190, drawOptions);
+
+      frameCount += 1;
+      requestAnimationFrame(render);
+    }
+    requestAnimationFrame(render);
+  </script>
+</body>
+</html>

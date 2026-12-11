@@ -42,6 +42,21 @@ const {chromium}=require('playwright');
   await debug.locator('#eld-dev-console .eld-dev-inspector-filter').fill('healthPotion');
   if(!await debug.locator('#eld-dev-console .eld-dev-inspector').isVisible())throw new Error('Inspector output is not visible');
   if(debugErrors.length)throw new Error(debugErrors.join('\n'));
+
+  const spritePage=await browser.newPage(),spriteErrors=[];
+  spritePage.on('pageerror',e=>spriteErrors.push(e.message));
+  spritePage.on('console',m=>{if(m.type()==='error')spriteErrors.push(m.text())});
+  const spriteResponse=await spritePage.goto('http://127.0.0.1:4173/tools/sprite-lab.html',{waitUntil:'domcontentloaded'});
+  if(!spriteResponse||!spriteResponse.ok())throw new Error('Sprite lab failed to load');
+  await spritePage.waitForFunction(()=>window.spriteLab&&window.spriteLab.ready);
+  const initialFrame=await spritePage.evaluate(()=>window.spriteLab.frame);
+  await spritePage.waitForFunction(frame=>window.spriteLab.frame!==frame,initialFrame,{timeout:1500});
+  const spriteInfo=await spritePage.evaluate(()=>({frame:window.spriteLab.frame,width:window.spriteLab.image.naturalWidth,height:window.spriteLab.image.naturalHeight}));
+  if(spriteInfo.width!==128||spriteInfo.height!==32)throw new Error('Unexpected bonfire sprite sheet size: '+JSON.stringify(spriteInfo));
+  if(spriteErrors.length)throw new Error(spriteErrors.join('\\n'));
+  await spritePage.screenshot({path:'artifacts/sprite-lab.png'}).catch(()=>{});
+  await spritePage.close();
+
   await page.screenshot({path:'artifacts/eldoria-smoke.png',fullPage:true}).catch(()=>{});
   console.log('PASS: game loads in Chromium; Dev Console, QA URL preset and safe report work');
  }finally{await browser.close()}
