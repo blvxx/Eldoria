@@ -18,6 +18,17 @@ const {chromium}=require('playwright');
   await debug.goto('http://127.0.0.1:4173/?debug=1&qa=creator',{waitUntil:'domcontentloaded'});
   await debug.waitForTimeout(500);
   if(await debug.locator('#eld-dev-console').count()!==1)throw new Error('Dev Console did not open from debug URL');
+  const raceButtons=debug.locator('#raceGrid [data-race]');
+  const raceCount=await raceButtons.count();
+  if(raceCount<12)throw new Error('Expected all available race choices, found '+raceCount);
+  for(let i=0;i<raceCount;i++){
+   const race=debug.locator('#raceGrid [data-race]').nth(i);
+   const id=await race.getAttribute('data-race');
+   await race.click();
+   if(!await race.evaluate(el=>el.classList.contains('active')))throw new Error('Race selection did not activate: '+id);
+  }
+  await debug.locator('#playerName').fill('Tester');
+  if(await debug.locator('#startBtn').isDisabled())throw new Error('Start game remained disabled after entering name and selecting a race');
   const report=await debug.evaluate(()=>window.EldoriaDev.report());
   if(!report.includes('ЭЛЬДОРИЯ — ОТЧЁТ ДИАГНОСТИКИ'))throw new Error('Diagnostic report header missing');
   if(!report.includes('QA preset: creator'))throw new Error('QA preset was not recorded');
