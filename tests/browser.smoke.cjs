@@ -525,6 +525,54 @@ const {chromium}=require('playwright');
   if(dungeonAtmosphereErrors.length)throw new Error(dungeonAtmosphereErrors.join('\n'));
   await dungeonAtmospherePage.close();
 
+
+  // Stage 22 — verify live, bounded colored lighting for torches, magic props and volcanic tiles.
+  const dynamicLightingPage=await browser.newPage(),dynamicLightingErrors=[];
+  dynamicLightingPage.on('pageerror',e=>dynamicLightingErrors.push(e.message));
+  dynamicLightingPage.on('console',m=>{if(m.type()==='error')dynamicLightingErrors.push(m.text())});
+  const dynamicLightingResponse=await dynamicLightingPage.goto('http://127.0.0.1:4173/?dynamicLightingPreview=1',{waitUntil:'domcontentloaded'});
+  if(!dynamicLightingResponse||!dynamicLightingResponse.ok())throw new Error('Stage 22 dynamic lighting preview URL failed to load');
+  const lightingFlag=await dynamicLightingPage.evaluate(()=>!!(window.ELDORIA_DYNAMIC_LIGHTING_PREVIEW&&window.ELDORIA_DYNAMIC_LIGHTING_PREVIEW.enabled));
+  if(!lightingFlag)throw new Error('Stage 22 dynamic lighting preview flag was not enabled');
+  await dynamicLightingPage.locator('#playerName').fill('Stage22 QA');
+  await dynamicLightingPage.locator('#startBtn').click();
+  await dynamicLightingPage.locator('#game').waitFor({state:'visible',timeout:5000});
+  await dynamicLightingPage.waitForTimeout(500);
+  if(await dynamicLightingPage.locator('#modal').evaluate(el=>el.classList.contains('open')))await dynamicLightingPage.keyboard.press('Escape');
+  const stage22DungeonScenes=[{id:'goblinCave',expect:'torchLights'},{id:'crypt',expect:'torchLights'},{id:'dragonLair',expect:'crystalLights'}];
+  for(const scene of stage22DungeonScenes){
+   await dynamicLightingPage.evaluate(({id})=>{
+    enterDungeon(id,'normal');state.dungeon.enemies=[];
+    if(id==='dragonLair'){
+     let crystal=(state.dungeon.decor||[]).find(d=>d.type==='crystal');
+     if(!crystal){const room=state.dungeon.rooms[0];crystal={x:room.cx*TS+24,y:room.cy*TS+24,type:'crystal'};state.dungeon.decor.push(crystal);}
+     state.player.x=crystal.x;state.player.y=crystal.y+48;
+    }else{const torch=(state.dungeon.torches||[])[0];if(!torch)throw new Error('Stage 22 '+id+' dungeon is missing its existing torch fixture');state.player.x=torch.x+56;state.player.y=torch.y+88;}
+    state.player.vx=0;state.player.vy=0;snapCamera();
+   },scene);
+   await dynamicLightingPage.waitForTimeout(450);
+   const stats=await dynamicLightingPage.evaluate(()=>({...window.ELDORIA_DYNAMIC_LIGHTING_PREVIEW.stats}));
+   if(stats.coloredLights<1)throw new Error('Stage 22 '+scene.id+' did not compose colored light accents: '+JSON.stringify(stats));
+   if(stats.coloredLights>20)throw new Error('Stage 22 exceeded the per-frame colored-light cap: '+JSON.stringify(stats));
+   if(stats[scene.expect]<1)throw new Error('Stage 22 '+scene.id+' did not report its expected light sources '+scene.expect+': '+JSON.stringify(stats));
+   await dynamicLightingPage.screenshot({path:'artifacts/dynamic-lighting-'+scene.id+'.png',fullPage:true});
+   console.log('Stage 22 dungeon light pass:',JSON.stringify({id:scene.id,stats}));
+  }
+  const ashLava=await dynamicLightingPage.evaluate(()=>{
+   switchMap('ash',1050,400);const z=state.zone;let target=null,best=Infinity;
+   for(let r=0;r<z.rows;r++)for(let c=0;c<z.cols;c++){if(z.tiles[r*z.cols+c]!==TILE.WATER)continue;const x=c*TS+32,y=r*TS+32,d=Math.hypot(x-1050,y-400);if(d<best){best=d;target={x,y};}}
+   if(!target)return {available:false};
+   state.player.x=target.x;state.player.y=target.y;state.player.vx=0;state.player.vy=0;snapCamera();
+   return {available:true,target,best};
+  });
+  if(!ashLava.available)throw new Error('Stage 22 expected at least one existing volcanic-water tile in the Ash map');
+  await dynamicLightingPage.waitForTimeout(500);
+  const ashLightStats=await dynamicLightingPage.evaluate(()=>({...window.ELDORIA_DYNAMIC_LIGHTING_PREVIEW.stats}));
+  if(ashLightStats.lavaTileLights<1)throw new Error('Stage 22 Ash map did not add local light to visible lava tiles: '+JSON.stringify({ashLava,ashLightStats}));
+  await dynamicLightingPage.screenshot({path:'artifacts/dynamic-lighting-ash-lava.png',fullPage:true});
+  if(dynamicLightingErrors.length)throw new Error(dynamicLightingErrors.join('\\n'));
+  await dynamicLightingPage.close();
+
   await page.screenshot({path:'artifacts/eldoria-smoke.png',fullPage:true}).catch(()=>{});
   console.log('PASS: game loads; creator, Dev Console, safe report and opt-in tree texture preview work');
  }finally{await browser.close()}

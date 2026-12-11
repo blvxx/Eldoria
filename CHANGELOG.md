@@ -122,3 +122,12 @@
 - Enabled only with `?dungeonAtmospherePreview=1`; no new assets or network requests.
 - Arena, class-trial and rift scenes keep their existing presentation. World rendering and game state are untouched.
 - Added static regression tests and Chromium coverage for all four dungeons.
+
+
+## Stage 22 — opt-in dynamic lighting preview
+- Added deterministic flicker to existing torch and campfire light, plus colored local accents for portals, shrines, essence altars, waystones, glowing decor, fire effects and rare loot.
+- Added warm pulsing light and sparse deterministic embers to existing volcanic-water tiles in the Ash world, and warm accents to lava-dungeon crystals.
+- Reuses the existing Canvas light buffer; no extra image assets or permanent lighting canvas.
+- Preview enabled only with `?dynamicLightingPreview=1`; maximum 20 colored sources per frame and six visible Ash lava-tile lights.
+- Default rendering, gameplay entities, collision, world generation, combat, economy and save data remain unchanged.
+- Added static regression coverage and Chromium verification for cave, crypt, lava dungeon and Ash-map lava lighting.

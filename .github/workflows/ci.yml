@@ -2,9 +2,9 @@ name: Eldoria CI
 
 on:
   push:
-    branches: [main, 'feature/**', 'stage15/**', 'stage16/**', 'stage17/**', 'stage18/**', 'stage19/**', 'stage20/**', 'stage21/**']
+    branches: [main, 'feature/**', 'stage15/**', 'stage16/**', 'stage17/**', 'stage18/**', 'stage19/**', 'stage20/**', 'stage21/**', 'stage22/**']
   pull_request:
-    branches: [main, 'feature/**', 'stage17/**', 'stage19/**', 'stage20/**', 'stage21/**']
+    branches: [main, 'feature/**', 'stage17/**', 'stage19/**', 'stage20/**', 'stage21/**', 'stage22/**']
 
 jobs:
   static:
