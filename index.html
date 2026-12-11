@@ -2642,8 +2642,6 @@ function drawTreeAssetPreview(t,sway,hidesActor){
   // An unavailable or still-loading texture must never hide the procedural fallback.
   if(!img||!img.complete||!img.naturalWidth) return false;
   const [sx,sy,sw,sh]=src,scale=(t.s||1)*factor,dw=sw*scale,dh=sh*scale;
-  drawCastShadow(t.x,t.y+1,42*(t.s||1),72*(t.s||1),0.16);
-  shadow(t.x,t.y+2,25*(t.s||1),8*(t.s||1));
   ctx.save();
   if(hidesActor) ctx.globalAlpha*=0.34;
   ctx.imageSmoothingEnabled=false;

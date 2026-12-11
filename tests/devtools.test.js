@@ -22,5 +22,8 @@ test('Stage 15 tree preview is opt-in and retains the existing fallback renderer
  assert.match(html,/assets\/textures\/tree-preview\/conifers-atlas\.webp/);
  assert.match(html,/if\(!img\|\|!img\.complete\|\|!img\.naturalWidth\) return false/);
  assert.match(html,/ctx\.imageSmoothingEnabled=false/);
+ const helperBody=html.slice(helper,tree);
+ assert.doesNotMatch(helperBody,/drawCastShadow|shadow\(/,'tree shadows are already drawn by drawTree before the opt-in helper');
+
  assert.match(html,/Willow and swamp-specific silhouettes keep their existing hand-drawn renderer/);
 });
