@@ -170,8 +170,10 @@
 - Owner-side visual review remains pending; keep the preview opt-in until paving contrast, object overlap and frame cost are reviewed in a normal browser.
 
 
-## Stage 25 — town-life preview (validation pending)
+## Stage 25 — town-life preview (CI passed)
 - Added deterministic, opt-in Canvas animations for existing chimneys, signs, market awnings, idle residents and small ambient events in the three settlements.
-- Static regression tests cover the query gate, deterministic time-based drawing, existing-object boundaries and absence of RNG/save/gameplay mutations.
-- Chromium smoke coverage checks all three settlements, per-frame visual counters, NPC immutability and unchanged world collection sizes. Screenshots are saved as `town-life-main.png`, `town-life-swamp.png` and `town-life-ash.png`.
-- Stage25 workflow results will be added after the GitHub Actions run. Owner-side visual review remains pending; preview stays opt-in.
+- All 66 Node tests pass; `npm run index` and `git diff --exit-code -- CODE_INDEX.md` pass.
+- Chromium smoke tests pass in all three settlements. Per-frame fixture counters: Вереск — smoke 9, idle actions 7, awnings 1, signs 4, particles 3; Тихая Заводь — 6, 4, 1, 3, 3; Пепельный дозор — 6, 3, 1, 3, 3. NPC JSON and world collection counts remain unchanged in every settlement.
+- The browser save → backup → reload → continue round-trip also passes (save schema v4).
+- Screenshots are stored in the `eldoria-browser-smoke` GitHub Actions artifact. CI passed for both push and pull-request runs.
+- Owner-side visual review remains pending; preview stays opt-in.
