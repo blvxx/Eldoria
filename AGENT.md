@@ -152,3 +152,12 @@
 - Существующие факелы внутри поселения визуально оформляются как уличные фонари. Они остаются теми же объектами-источниками освещения; новые torch/light-источники не создаются.
 - Не добавлять solids, NPC, torches, collision/interaction data, world-gen RNG или save fields. Новые изображения и сетевые запросы запрещены.
 - Chromium smoke должен пройти Вереск, Тихую Заводь и Пепельный дозор, проверяя preview stats и отсутствие ошибок.
+
+
+## Stage 26 — Pixel Crawler NPC sprite preview (2026-12-12)
+- The selected clothed Pixel Crawler NPC subset is stored as lossless WebP atlases under `assets/sprites/pixel-crawler/`.
+- Runtime loading is opt-in only via `?pixelCrawlerNpcPreview=1`; standard sessions must not request these atlases.
+- Only NPC drawing is visually overridden. IDs, dialogue, services, movement, collision, labels, save data, combat and world generation remain unchanged.
+- Unmapped roles or failed image loads use the original procedural `drawHumanoid` renderer.
+- Do not use the unfinished unclothed `Body_A` frames. Blacksmith, fisherman and selected elder variants remain procedural until completed clothed assets are prepared.
+- Before enabling by default, visually inspect the screenshots for main, swamp and ash regions and confirm the profile scale and facing.

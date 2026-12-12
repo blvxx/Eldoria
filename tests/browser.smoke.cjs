@@ -4,7 +4,9 @@ const {chromium}=require('playwright');
  try{
   const page=await browser.newPage(),errors=[];
   const defaultTreeAssetRequests=[],defaultBiomeAssetRequests=[],defaultDungeonAssetRequests=[],defaultDungeonPropsAssetRequests=[],defaultDungeonArcaneAssetRequests=[],defaultDungeonTreasureAssetRequests=[];
+  const defaultPixelCrawlerAssetRequests=[];
   page.on('request',req=>{
+   if(req.url().includes('/assets/sprites/pixel-crawler/'))defaultPixelCrawlerAssetRequests.push(req.url());
    if(req.url().includes('/assets/textures/tree-preview/'))defaultTreeAssetRequests.push(req.url());
    if(req.url().includes('/assets/textures/biome-preview/'))defaultBiomeAssetRequests.push(req.url());
    if(req.url().includes('/assets/textures/dungeon-preview/'))defaultDungeonAssetRequests.push(req.url());
@@ -27,6 +29,7 @@ const {chromium}=require('playwright');
   if(defaultDungeonPropsAssetRequests.length)throw new Error('Dungeon wall props preview assets were requested without ?dungeonPropsPreview=1');
   if(defaultDungeonArcaneAssetRequests.length)throw new Error('Arcane dungeon props preview assets were requested without ?dungeonArcanePreview=1');
   if(defaultDungeonTreasureAssetRequests.length)throw new Error('Dungeon treasure/portal preview assets were requested without ?dungeonTreasurePreview=1');
+  if(defaultPixelCrawlerAssetRequests.length)throw new Error('Pixel Crawler NPC atlases were requested without ?pixelCrawlerNpcPreview=1');
   await page.waitForFunction(()=>window.__eldoriaWorldSprites&&window.__eldoriaWorldSprites.bonfireLoaded&&window.__eldoriaWorldSprites.oakLoaded&&window.__eldoriaWorldSprites.pineLoaded&&window.__eldoriaWorldSprites.bushLoaded&&window.__eldoriaWorldSprites.rockLoaded&&window.__eldoriaWorldSprites.flowerLoaded&&window.__eldoriaWorldSprites.housesLoaded&&window.__eldoriaWorldSprites.towerLoaded,null,{timeout:5000});
   const worldSpriteInfo=await page.evaluate(()=>({loaded:window.__eldoriaWorldSprites.bonfireLoaded,frame:window.__eldoriaWorldSprites.bonfireFrame,oakLoaded:window.__eldoriaWorldSprites.oakLoaded,pineLoaded:window.__eldoriaWorldSprites.pineLoaded,bushLoaded:window.__eldoriaWorldSprites.bushLoaded,rockLoaded:window.__eldoriaWorldSprites.rockLoaded,flowerLoaded:window.__eldoriaWorldSprites.flowerLoaded,housesLoaded:window.__eldoriaWorldSprites.housesLoaded,towerLoaded:window.__eldoriaWorldSprites.towerLoaded}));
   if(!worldSpriteInfo.loaded)throw new Error('Bonfire world sprite did not load');
@@ -643,6 +646,48 @@ const {chromium}=require('playwright');
    }
    if(settlementErrors.length)throw new Error(settlementErrors.join('\\n'));
    await settlementPage.close();
+
+  // Stage 26 — exercise the selected Pixel Crawler NPC sprite profiles in all three regions.
+  const pixelCrawlerPage=await browser.newPage(),pixelCrawlerErrors=[];
+  pixelCrawlerPage.on('pageerror',e=>pixelCrawlerErrors.push(e.message));
+  pixelCrawlerPage.on('console',m=>{if(m.type()==='error')pixelCrawlerErrors.push(m.text())});
+  const pixelCrawlerResponse=await pixelCrawlerPage.goto('http://127.0.0.1:4173/?pixelCrawlerNpcPreview=1',{waitUntil:'domcontentloaded'});
+  if(!pixelCrawlerResponse||!pixelCrawlerResponse.ok())throw new Error('Pixel Crawler NPC preview URL failed to load');
+  await pixelCrawlerPage.waitForFunction(()=>window.ELDORIA_PIXEL_CRAWLER_NPC_PREVIEW&&window.ELDORIA_PIXEL_CRAWLER_NPC_PREVIEW.ready,null,{timeout:5000});
+  const pixelCrawlerAtlases=await pixelCrawlerPage.evaluate(()=>{
+   const p=window.ELDORIA_PIXEL_CRAWLER_NPC_PREVIEW;
+   return {enabled:p.enabled,ready:p.ready,atlas64:[p.atlas64.naturalWidth,p.atlas64.naturalHeight],atlas32:[p.atlas32.naturalWidth,p.atlas32.naturalHeight],errors:p.errors};
+  });
+  if(!pixelCrawlerAtlases.enabled||!pixelCrawlerAtlases.ready)throw new Error('Pixel Crawler NPC atlases did not become ready: '+JSON.stringify(pixelCrawlerAtlases));
+  if(pixelCrawlerAtlases.atlas64[0]!==384||pixelCrawlerAtlases.atlas64[1]!==832)throw new Error('Unexpected 64px NPC atlas dimensions: '+JSON.stringify(pixelCrawlerAtlases));
+  if(pixelCrawlerAtlases.atlas32[0]!==128||pixelCrawlerAtlases.atlas32[1]!==96)throw new Error('Unexpected 32px NPC atlas dimensions: '+JSON.stringify(pixelCrawlerAtlases));
+  await pixelCrawlerPage.locator('#playerName').fill('Stage26 QA');
+  await pixelCrawlerPage.locator('#startBtn').click();
+  await pixelCrawlerPage.locator('#game').waitFor({state:'visible',timeout:5000});
+  await pixelCrawlerPage.waitForTimeout(500);
+  if(await pixelCrawlerPage.locator('#modal').evaluate(el=>el.classList.contains('open')))await pixelCrawlerPage.keyboard.press('Escape');
+  const pixelCrawlerScenes=[
+   {id:'main',npcId:'captain',profile:'knight'},
+   {id:'swamp',npcId:'swampElder',profile:'wizard'},
+   {id:'ash',npcId:'ashKeeper',profile:'wizard'}
+  ];
+  for(const scene of pixelCrawlerScenes){
+   await pixelCrawlerPage.evaluate(({id,npcId})=>{
+    if(id!=='main')switchMap(id,id==='swamp'?1856:1856,576);
+    const npc=(state.zone.npcs||[]).find(n=>n.id===npcId);
+    if(!npc)throw new Error('Stage 26 fixture NPC not found: '+npcId);
+    state.player.x=npc.x+42;state.player.y=npc.y+28;
+    state.player.vx=0;state.player.vy=0;snapCamera();
+    window.ELDORIA_PIXEL_CRAWLER_NPC_PREVIEW.resetStats();
+   },scene);
+   await pixelCrawlerPage.waitForTimeout(450);
+   const stats=await pixelCrawlerPage.evaluate(()=>({...window.ELDORIA_PIXEL_CRAWLER_NPC_PREVIEW.stats}));
+   if(stats.drawCalls<1||!stats.profiles[scene.profile])throw new Error('Stage 26 '+scene.id+' did not draw the expected '+scene.profile+' NPC sprites: '+JSON.stringify(stats));
+   await pixelCrawlerPage.screenshot({path:'artifacts/pixel-crawler-npc-'+scene.id+'.png',fullPage:true});
+   console.log('Stage 26 Pixel Crawler NPC preview:',JSON.stringify({scene:scene.id,stats}));
+  }
+  if(pixelCrawlerErrors.length)throw new Error(pixelCrawlerErrors.join('\\n'));
+  await pixelCrawlerPage.close();
 
   await page.screenshot({path:'artifacts/eldoria-smoke.png',fullPage:true}).catch(()=>{});
   console.log('PASS: game loads; creator, Dev Console, safe report and opt-in tree texture preview work');

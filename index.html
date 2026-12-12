@@ -6802,7 +6802,83 @@ function drawStage4HumanoidFinish(x,y,o){
   }
   ctx.restore();
 }
+// Stage 26 — Pixel Crawler NPC sprites. Gameplay data and interaction stay on the original NPC instances.
+const PIXEL_CRAWLER_NPC_PROFILES = Object.freeze({
+  peasant: Object.freeze({
+    idle: Object.freeze({ atlas: '64', row: 0, count: 4, frameSize: 64, foot: 49 }),
+    walk: Object.freeze({ atlas: '64', row: 1, count: 6, frameSize: 64, foot: 49 })
+  }),
+  tavernA: Object.freeze({
+    idle: Object.freeze({ atlas: '64', row: 2, count: 4, frameSize: 64, foot: 49 }),
+    walk: Object.freeze({ atlas: '64', row: 3, count: 6, frameSize: 64, foot: 49 })
+  }),
+  tavernAHold: Object.freeze({
+    idle: Object.freeze({ atlas: '64', row: 4, count: 4, frameSize: 64, foot: 49 }),
+    walk: Object.freeze({ atlas: '64', row: 5, count: 6, frameSize: 64, foot: 49 })
+  }),
+  tavernB: Object.freeze({
+    idle: Object.freeze({ atlas: '64', row: 6, count: 4, frameSize: 64, foot: 49 }),
+    walk: Object.freeze({ atlas: '64', row: 7, count: 6, frameSize: 64, foot: 49 })
+  }),
+  tavernBHold: Object.freeze({
+    idle: Object.freeze({ atlas: '64', row: 8, count: 4, frameSize: 64, foot: 49 }),
+    walk: Object.freeze({ atlas: '64', row: 9, count: 6, frameSize: 64, foot: 49 })
+  }),
+  knight: Object.freeze({
+    idle: Object.freeze({ atlas: '32', row: 0, count: 4, frameSize: 32, foot: 31 }),
+    walk: Object.freeze({ atlas: '64', row: 10, count: 6, frameSize: 64, foot: 49 })
+  }),
+  wizard: Object.freeze({
+    idle: Object.freeze({ atlas: '32', row: 1, count: 4, frameSize: 32, foot: 31 }),
+    walk: Object.freeze({ atlas: '64', row: 11, count: 6, frameSize: 64, foot: 49 })
+  }),
+  rogue: Object.freeze({
+    idle: Object.freeze({ atlas: '32', row: 2, count: 4, frameSize: 32, foot: 31 }),
+    walk: Object.freeze({ atlas: '64', row: 12, count: 6, frameSize: 64, foot: 49 })
+  })
+});
+const PIXEL_CRAWLER_NPC_BY_ID = Object.freeze({
+  captain: 'knight', arenaMaster: 'knight', guard1: 'knight', guard2: 'knight',
+  sguard1: 'knight', sguard2: 'knight',
+  alchemist: 'wizard', healer: 'wizard', enchanter: 'wizard', herbalist: 'wizard',
+  swampElder: 'wizard', ashKeeper: 'wizard',
+  hunter: 'rogue', ashScout: 'rogue',
+  merchant: 'tavernAHold', swampTrader: 'tavernA',
+  innkeeper: 'tavernBHold', swampInn: 'tavernBHold',
+  swampFisher: 'peasant', sv1: 'peasant', v1: 'peasant', v3: 'peasant',
+  sv2: 'tavernB', v2: 'tavernB'
+});
+function drawPixelCrawlerNPC(n){
+  const preview=window.ELDORIA_PIXEL_CRAWLER_NPC_PREVIEW;
+  if(!preview||!preview.enabled||!preview.ready||!n) return false;
+  const profileName=PIXEL_CRAWLER_NPC_BY_ID[n.id],profile=PIXEL_CRAWLER_NPC_PROFILES[profileName];
+  if(!profile) return false;
+  const clip=(n.moving&&profile.walk)||profile.idle||profile.walk;
+  if(!clip) return false;
+  const atlas=clip.atlas==='32'?preview.atlas32:preview.atlas64;
+  if(!atlas||!atlas.complete||!atlas.naturalWidth) { preview.stats.fallbackCalls++; return false; }
+  const frameSize=clip.frameSize,cols=Math.floor(atlas.naturalWidth/frameSize);
+  if(!cols||clip.row*frameSize+frameSize>atlas.naturalHeight||clip.count>cols){
+    preview.stats.fallbackCalls++;return false;
+  }
+  const phaseSeed=String(n.id||profileName).split('').reduce((v,ch)=>(v*31+ch.charCodeAt(0))>>>0,7)%37/37;
+  const speed=n.moving?8:2,frame=Math.floor(((state.time||0)*speed)+phaseSeed)%clip.count;
+  const sx=(frame%cols)*frameSize,sy=clip.row*frameSize;
+  const scale=1.35*(Number(n.scale)||1),size=frameSize*scale;
+  const dx=Math.round(n.x-size/2),dy=Math.round(n.y-clip.foot*scale);
+  const smoothing=ctx.imageSmoothingEnabled;
+  shadow(n.x,n.y+1,9*scale,3.8*scale,0.28);
+  ctx.save();ctx.imageSmoothingEnabled=false;
+  if(n.face<0){ctx.translate(n.x,0);ctx.scale(-1,1);ctx.translate(-n.x,0);}
+  ctx.drawImage(atlas,sx,sy,frameSize,frameSize,dx,dy,Math.round(size),Math.round(size));
+  ctx.restore();ctx.imageSmoothingEnabled=smoothing;
+  preview.stats.drawCalls++;
+  preview.stats.profiles[profileName]=(preview.stats.profiles[profileName]||0)+1;
+  return true;
+}
+
 function drawNPC(n){
+  if(drawPixelCrawlerNPC(n)) return;
   let wAng=null; if(n.atkAnim>0) wAng=n.face>0?0.3:Math.PI-0.3;
   const look=Object.assign({},n.look,{scale:n.scale||1,face:n.face,walk:n.walk,moving:n.moving,idle:n.idle*2,wAng});
   drawHumanoid(n.x,n.y,look); drawStage4HumanoidFinish(n.x,n.y,look);
@@ -10097,6 +10173,32 @@ window.ELDORIA_PARALLAX_PREVIEW={enabled:new URLSearchParams(location.search).ge
 <script id="eldoria-settlement-detail-preview-loader">
 // Stage 24 reuses existing settlement geometry and torches; no assets or game objects are added.
 window.ELDORIA_SETTLEMENT_DETAIL_PREVIEW={enabled:new URLSearchParams(location.search).get('settlementDetailPreview')==='1',stats:{biome:'main',groundCells:0,pathCells:0,houseDetails:0,streetLamps:0,stallDetails:0}};
+</script>
+<script id="eldoria-pixel-crawler-npc-preview-loader">
+// Stage 26 is opt-in. The normal game session does not request these optional sprite atlases.
+(() => {
+  const enabled=new URLSearchParams(location.search).get('pixelCrawlerNpcPreview')==='1';
+  const preview={
+    enabled,ready:false,atlas64:null,atlas32:null,errors:[],
+    stats:{drawCalls:0,fallbackCalls:0,profiles:{}},
+    resetStats(){this.stats={drawCalls:0,fallbackCalls:0,profiles:{}};}
+  };
+  window.ELDORIA_PIXEL_CRAWLER_NPC_PREVIEW=preview;
+  if(!enabled) return;
+  const load=(src)=>new Promise(resolve=>{
+    const image=new Image();image.decoding='async';
+    image.onload=()=>resolve(image);
+    image.onerror=()=>{preview.errors.push('Не удалось загрузить '+src);resolve(null);};
+    image.src=src;
+  });
+  Promise.all([
+    load('assets/sprites/pixel-crawler/npc-64.webp'),
+    load('assets/sprites/pixel-crawler/npc-32.webp')
+  ]).then(([atlas64,atlas32])=>{
+    preview.atlas64=atlas64;preview.atlas32=atlas32;
+    preview.ready=!!atlas64&&!!atlas32;
+  });
+})();
 </script>
 </body>
 </html>
