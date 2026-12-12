@@ -19,7 +19,7 @@ test('Stage 27 lamp glows reuse existing torch objects with a bounded draw count
 });
 test('Stage 27 fireflies use only existing tree solids and deterministic animation',()=>{
  const helpers=sourceBetween('function stage27NightEnabled','function drawHouseSpriteOverlays(h){');
- assert.match(helpers,/o\.draw==='tree'/);assert.match(helpers,/stage27NightSeed/);assert.match(helpers,/stats\.fireflies\+\+/);assert.match(helpers,/\.slice\(0,4\)/);
+ assert.match(helpers,/o\.draw==='tree'/);assert.match(helpers,/stage27NightSeed/);assert.match(helpers,/stats\.fireflies\+\+/);assert.match(helpers,/\.slice\(0,4\)/);assert.match(helpers,/ctx\.save\(\)/);assert.match(helpers,/ctx\.restore\(\)/);
  assert.doesNotMatch(helpers,/\b(?:random|Math\.random)\s*\(/);assert.doesNotMatch(helpers,/state\.(?:particles|fx|zones)\s*\./);
 });
 test('Stage 27 is wired after lighting/weather and resets only preview counters',()=>{

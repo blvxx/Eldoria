@@ -3030,6 +3030,7 @@ function drawStage27NightLife(){
  const day=(state.timeOfDay||0)/Math.max(1,DAY_LEN),night=clamp((Math.cos(day*TAU)+.12)/.42,0,1);
  stats.biome=z.id;stats.nightFactor=Number(night.toFixed(3));
  if(night<.12)return;
+ ctx.save();
  const zoom=Math.max(.2,Number(CAMERA_ZOOM)||1),camera=state.camera||{x:0,y:0},p=state.player||{x:camera.x,y:camera.y},t=state.time||0;
  const screen=(x,y)=>[W/2+(x-camera.x)*zoom,H/2+(y-camera.y)*zoom];
  const onScreen=(x,y,margin=72)=>x>=-margin&&x<=W+margin&&y>=-margin&&y<=H+margin;
@@ -3066,6 +3067,7 @@ function drawStage27NightLife(){
    stats.fireflies++;
   }
  }
+ ctx.restore();
 }
 
 function drawHouseSpriteOverlays(h){
