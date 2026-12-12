@@ -18,6 +18,8 @@ const {chromium}=require('playwright');
   if(!response||!response.ok())throw new Error('Game page failed to load');
   const defaultParallaxPreview=await page.evaluate(()=>window.ELDORIA_PARALLAX_PREVIEW);
   if(!defaultParallaxPreview||defaultParallaxPreview.enabled)throw new Error('Stage 23 must remain disabled in the default game session');
+   const defaultSettlementPreview=await page.evaluate(()=>window.ELDORIA_SETTLEMENT_DETAIL_PREVIEW);
+   if(!defaultSettlementPreview||defaultSettlementPreview.enabled)throw new Error('Stage 24 must remain disabled in the default game session');
   await page.waitForTimeout(1000);
   if(defaultTreeAssetRequests.length)throw new Error('Tree preview assets were requested without ?assetPreview=1');
   if(defaultBiomeAssetRequests.length)throw new Error('Biome detail assets were requested without ?biomeDetailPreview=1');
@@ -608,6 +610,39 @@ const {chromium}=require('playwright');
   }
   if(parallaxErrors.length)throw new Error(parallaxErrors.join('\\n'));
   await parallaxPage.close();
+
+   // Stage 24 — verify settlement paving, facades, street lamps and market detailing in all three villages.
+   const settlementPage=await browser.newPage(),settlementErrors=[];
+   settlementPage.on('pageerror',e=>settlementErrors.push(e.message));
+   settlementPage.on('console',m=>{if(m.type()==='error')settlementErrors.push(m.text())});
+   const settlementResponse=await settlementPage.goto('http://127.0.0.1:4173/?settlementDetailPreview=1',{waitUntil:'domcontentloaded'});
+   if(!settlementResponse||!settlementResponse.ok())throw new Error('Stage 24 settlement preview URL failed to load');
+   const settlementFlag=await settlementPage.evaluate(()=>!!(window.ELDORIA_SETTLEMENT_DETAIL_PREVIEW&&window.ELDORIA_SETTLEMENT_DETAIL_PREVIEW.enabled));
+   if(!settlementFlag)throw new Error('Stage 24 opt-in settlement flag was not enabled');
+   await settlementPage.locator('#playerName').fill('Stage24 QA');
+   await settlementPage.locator('#startBtn').click();
+   await settlementPage.locator('#game').waitFor({state:'visible',timeout:5000});
+   await settlementPage.waitForTimeout(500);
+   if(await settlementPage.locator('#modal').evaluate(el=>el.classList.contains('open')))await settlementPage.keyboard.press('Escape');
+   for(const biome of ['main','swamp','ash']){
+    await settlementPage.evaluate(id=>{
+     const destination=id==='main'?{x:780,y:1220}:{x:1856,y:576};
+     switchMap(id,destination.x,destination.y);
+     const z=state.zone;state.player.x=z.village.cx+36;state.player.y=z.village.cy+28;
+     state.player.vx=0;state.player.vy=0;snapCamera();
+    },biome);
+    await settlementPage.waitForTimeout(500);
+    const stats=await settlementPage.evaluate(()=>({...window.ELDORIA_SETTLEMENT_DETAIL_PREVIEW.stats}));
+    if(stats.biome!==biome)throw new Error('Stage 24 '+biome+' palette mismatch: '+JSON.stringify(stats));
+    if(stats.groundCells<8)throw new Error('Stage 24 '+biome+' did not render settlement plaza detailing: '+JSON.stringify(stats));
+    if(stats.houseDetails<2)throw new Error('Stage 24 '+biome+' did not render enough existing house facades: '+JSON.stringify(stats));
+    if(stats.streetLamps<3)throw new Error('Stage 24 '+biome+' did not restyle existing settlement torches as street lamps: '+JSON.stringify(stats));
+    if(stats.stallDetails<1)throw new Error('Stage 24 '+biome+' did not decorate its existing market stall: '+JSON.stringify(stats));
+    await settlementPage.screenshot({path:'artifacts/settlement-details-'+biome+'.png',fullPage:true});
+    console.log('Stage 24 settlement detail pass:',JSON.stringify({biome,stats}));
+   }
+   if(settlementErrors.length)throw new Error(settlementErrors.join('\\n'));
+   await settlementPage.close();
 
   await page.screenshot({path:'artifacts/eldoria-smoke.png',fullPage:true}).catch(()=>{});
   console.log('PASS: game loads; creator, Dev Console, safe report and opt-in tree texture preview work');

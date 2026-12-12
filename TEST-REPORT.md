@@ -158,3 +158,10 @@
 - Real browser save → backup → reload → continue round-trip (schema v4) passed.
 - [Chromium screenshots and smoke-test artifact](https://github.com/blvxx/Eldoria/actions/runs/48899536907/artifacts/16581209221).
 - Owner-side visual review remains pending; keep the preview opt-in until edge readability and frame cost are reviewed in a normal browser.
+
+
+## Stage 24 — settlement detail preview
+- Static tests cover the opt-in flag, deterministic biome-specific plaza/path patterns, village-only facade accents, reuse of existing torch instances, market decoration and no gameplay/save mutation.
+- Chromium smoke coverage checks default-off behavior and enabled preview rendering in all three settlements: main, swamp and Ash. Per-frame preview counters verify paving, existing house facades, street lamps and market stall accents.
+- Final push/PR CI results and screenshot artifact will be appended after the Stage 24 workflow completes.
+- Owner-side visual review remains pending; keep the preview opt-in until paving contrast, object overlap and frame cost are reviewed in a normal browser.
