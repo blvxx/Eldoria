@@ -813,6 +813,63 @@ const {chromium}=require('playwright');
    if(roadsideErrors.length)throw new Error(roadsideErrors.join('\\n'));
    await roadsidePage.close();
 
+   // Stage 29 — expanded world, deterministic exploration caps, 3/4 camera and opt-in balance telemetry.
+   const balancePage=await browser.newPage(),balanceErrors=[];
+   balancePage.on('pageerror',e=>balanceErrors.push(e.message));
+   balancePage.on('console',m=>{if(m.type()==='error')balanceErrors.push(m.text())});
+   const balanceResponse=await balancePage.goto('http://127.0.0.1:4173/?balance=1',{waitUntil:'domcontentloaded'});
+   if(!balanceResponse||!balanceResponse.ok())throw new Error('Stage 29 balance test URL failed to load');
+   const stage29Api=await balancePage.evaluate(()=>({harness:!!(window.ELDORIA_BALANCE_TEST&&window.ELDORIA_BALANCE_TEST.enabled),limits:window.ELDORIA_STAGE29&&window.ELDORIA_STAGE29.limits,world:window.ELDORIA_STAGE29&&window.ELDORIA_STAGE29.world,camera:window.ELDORIA_STAGE29&&window.ELDORIA_STAGE29.camera}));
+   if(!stage29Api.harness||!stage29Api.limits||stage29Api.world.cols!==80||stage29Api.world.rows!==56)throw new Error('Stage 29 API or expanded map dimensions are missing: '+JSON.stringify(stage29Api));
+   if(stage29Api.limits.extraSitesPerRegion!==10||stage29Api.limits.totalExtraSites!==30)throw new Error('Stage 29 exploration caps do not match the design');
+   if(stage29Api.camera.pitch!==0.88||stage29Api.camera.anchorY!==0.54)throw new Error('Stage 29 camera projection settings were not initialized');
+   await balancePage.locator('#playerName').fill('Stage29 QA');await balancePage.locator('#startBtn').click();
+   await balancePage.locator('#game').waitFor({state:'visible',timeout:5000});await balancePage.waitForTimeout(500);
+   if(await balancePage.locator('#modal').evaluate(el=>el.classList.contains('open')))await balancePage.keyboard.press('Escape');
+   if(await balancePage.locator('#eldoria-balance-panel').count()!==1)throw new Error('Stage 29 opt-in balance panel did not appear');
+   for(const biome of ['main','swamp','ash']){
+    const result=await balancePage.evaluate(id=>{
+     const destination=id==='main'?{x:780,y:1220}:{x:1856,y:576};switchMap(id,destination.x,destination.y);
+     const z=state.zone,p=state.player,api=window.ELDORIA_STAGE29,limits=api.limits;
+     if(z.w!==api.world.width||z.h!==api.world.height)throw new Error('Expanded world dimensions mismatch for '+id);
+     if(id==='main'&&(z.village.w<900||z.village.h<1000))throw new Error('The main town was not enlarged');
+     const originalSites=z.explorationSites;
+     const first=api.generateExplorationSites(z).map(s=>({id:s.id,x:s.x,y:s.y,sector:s.sector}));
+     const second=api.generateExplorationSites(z).map(s=>({id:s.id,x:s.x,y:s.y,sector:s.sector}));
+     if(JSON.stringify(first)!==JSON.stringify(second))throw new Error('Exploration sites are not deterministic for '+id);
+     if(first.length>limits.extraSitesPerRegion||new Set(first.map(s=>s.sector)).size!==first.length)throw new Error('Exploration cap or sector uniqueness failed for '+id);
+     if(first.some(s=>!/^worldsite:(main|swamp|ash):[0-9a-f]{8}:\d+$/.test(s.id)))throw new Error('Exploration ID is not save-compatible');
+     const saved={x:p.x,y:p.y,revealT:z.explorationRevealT,found:z.explorationSitesFound,chests:z.chests.slice()};
+     let revealed=0;
+     if(first.length){
+      p.x=first[0].x;p.y=first[0].y;z.explorationRevealT=0;revealed=api.revealExplorationSites(z,p);
+      if(!z.chests.some(ch=>ch.worldSiteId===first[0].id&&ch.exploration&&ch.rich===false))throw new Error('Approaching a POI did not reveal a standard cache');
+      const old=p.worldDiscoveries;p.worldDiscoveries={...old,[first[0].id]:true};
+      const roundtrip=prepareSaveData(makeSaveSnapshot()).player.worldDiscoveries;
+      if(roundtrip[first[0].id]!==true)throw new Error('Discovery ID did not survive schema v4 normalization');
+      p.worldDiscoveries=old;
+     }
+     p.x=saved.x;p.y=saved.y;z.explorationRevealT=saved.revealT;z.explorationSitesFound=saved.found;z.chests.splice(0,z.chests.length,...saved.chests);z.explorationSites=originalSites;
+     snapCamera();
+     const projected=api.project(p.x,p.y),anchor={x:Math.abs(projected.x-innerWidth/2)<1,y:Math.abs(projected.y-innerHeight*0.54)<1};
+     const rect=canvas.getBoundingClientRect(),wx=p.x+120,wy=p.y+90;
+     state.mouse.x=rect.left+(wx-state.camera.x)*CAMERA_ZOOM*(rect.width/innerWidth);
+     state.mouse.y=rect.top+(wy-state.camera.y)*CAMERA_ZOOM*CAMERA_PITCH*(rect.height/innerHeight);
+     const mouse=mouseWorldPoint(),mouseError=Math.hypot(mouse.x-wx,mouse.y-wy);
+     return {biome:id,world:[z.w,z.h],village:[z.village.w,z.village.h],sites:first.length,uniqueSectors:new Set(first.map(s=>s.sector)).size,revealed,cameraAnchor:anchor,mouseError,limit:limits.extraSitesPerRegion};
+    },biome);
+    if(result.sites>result.limit||result.uniqueSectors!==result.sites)throw new Error('Stage 29 '+biome+' exceeded exploration limits: '+JSON.stringify(result));
+    if(result.sites<5)throw new Error('Stage 29 '+biome+' generated too few eligible exploration locations: '+JSON.stringify(result));
+    if(result.revealed!==1)throw new Error('Stage 29 '+biome+' reveal proximity test failed: '+JSON.stringify(result));
+    if(!result.cameraAnchor.x||!result.cameraAnchor.y||result.mouseError>1)throw new Error('Stage 29 '+biome+' camera/mouse projection mismatch: '+JSON.stringify(result));
+    console.log('Stage 29 world-expansion pass:',JSON.stringify(result));
+   }
+   const balanceReport=await balancePage.evaluate(()=>window.ELDORIA_BALANCE_TEST.report());
+   if(!balanceReport.metrics||balanceReport.metrics.enemySpawns<1||balanceReport.metrics.simSeconds<=0)throw new Error('Stage 29 balance telemetry did not record simulation/enemy creation: '+JSON.stringify(balanceReport));
+   await balancePage.screenshot({path:'artifacts/stage29-balance-panel.png',fullPage:true});
+   if(balanceErrors.length)throw new Error(balanceErrors.join('\\n'));
+   await balancePage.close();
+
   await page.screenshot({path:'artifacts/eldoria-smoke.png',fullPage:true}).catch(()=>{});
   console.log('PASS: game loads; creator, Dev Console, safe report and opt-in tree texture preview work');
  }finally{await browser.close()}

@@ -27,3 +27,12 @@
 | VIS-027 | Stage 27 night-life preview has not yet received owner-side visual review | Preview remains opt-in pending checks for lamp-glow strength, firefly visibility and readability in all three biomes | Compare day/night and default/preview in main, swamp and Ash; inspect combat readability and FPS |
 
 | VIS-028 | Stage 28 roadside story preview has not yet received owner-side visual review | Preview remains opt-in pending checks for scene scale, ground placement, road clearance and overlap in all three biomes | Compare default/preview on main, swamp and Ash roads; inspect path readability, NPC visibility and FPS |
+
+## VIS-029 — новая камера 3/4 и расширенный Вереск
+- Нужна ручная визуальная проверка владельцем проекта на обычном мониторе и узком окне: не перекрывают ли новые фасады NPC, рынок, арена, выходы и взаимодействия.
+- Проверить читаемость наведения/прицела по краям viewport при новой вертикальной проекции.
+- Убедиться, что дальние края расширенных биомов визуально достаточно заполнены; генератор тайников ограничен 10 новыми точками на регион.
+- Динамический баланс оценивать по отчётам `?balance=1` на одинаковых seed/классах; автоматические тесты проверяют телеметрию, а не утверждают, что баланс уже сбалансирован.
+
+### Stage 29 — расположение новых зданий
+- Четыре новых дома размещены западнее и севернее существующего ядра площади, не пересекая арену, восточную рыбацкую хижину и существующих NPC. Новые факелы не должны ставиться поверх зданий.
