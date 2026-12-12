@@ -168,3 +168,10 @@
 - Real browser save → backup → reload → continue round-trip (schema v4) passed in the post-merge run.
 - [Push CI screenshots](https://github.com/blvxx/Eldoria/actions/runs/48903800984/artifacts/16583529903) · [PR CI screenshots](https://github.com/blvxx/Eldoria/actions/runs/48904208418/artifacts/16585770906) · [post-merge `main` screenshots](https://github.com/blvxx/Eldoria/actions/runs/48904589804/artifacts/16585611468).
 - Owner-side visual review remains pending; keep the preview opt-in until paving contrast, object overlap and frame cost are reviewed in a normal browser.
+
+
+## Stage 25 — town-life preview (validation pending)
+- Added deterministic, opt-in Canvas animations for existing chimneys, signs, market awnings, idle residents and small ambient events in the three settlements.
+- Static regression tests cover the query gate, deterministic time-based drawing, existing-object boundaries and absence of RNG/save/gameplay mutations.
+- Chromium smoke coverage checks all three settlements, per-frame visual counters, NPC immutability and unchanged world collection sizes. Screenshots are saved as `town-life-main.png`, `town-life-swamp.png` and `town-life-ash.png`.
+- Stage25 workflow results will be added after the GitHub Actions run. Owner-side visual review remains pending; preview stays opt-in.

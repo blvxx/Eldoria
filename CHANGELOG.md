@@ -148,3 +148,11 @@
 - Restyled the existing settlement torches as ornamental street lamps while reusing the same torch objects and light sources.
 - Enabled only with `?settlementDetailPreview=1`; no images, network requests, new entities, collision changes or save fields.
 - Added static regression coverage and Chromium smoke tests for all three villages.
+
+
+## Stage 25 — оживление городов
+- Добавлен opt-in Canvas preview `?townLifePreview=1`: дым из существующих труб, покачивание вывесок, живые складки/кромки тканевого навеса и бытовые idle-жесты жителей.
+- В трёх поселениях добавлены редкие декоративные пролёты птиц и частицы с палитрой соответствующего биома.
+- Движение детерминировано от игрового времени и стабильных идентификаторов; новых ассетов, запросов и игровых объектов нет.
+- Поведение NPC, маршруты, квесты, генерация, столкновения, взаимодействия и save schema не меняются.
+- Добавлены статические и Chromium regression tests для трёх поселений.
