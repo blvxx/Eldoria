@@ -688,6 +688,54 @@ const {chromium}=require('playwright');
    if(townLifeErrors.length)throw new Error(townLifeErrors.join('\\n'));
    await townLifePage.close();
 
+   // Stage 26 — verify distant world life, existing-road/tree fixtures and every weather mode.
+   const worldLifePage=await browser.newPage(),worldLifeErrors=[];
+   worldLifePage.on('pageerror',e=>worldLifeErrors.push(e.message));
+   worldLifePage.on('console',m=>{if(m.type()==='error')worldLifeErrors.push(m.text())});
+   const worldLifeResponse=await worldLifePage.goto('http://127.0.0.1:4173/?worldLifePreview=1',{waitUntil:'domcontentloaded'});
+   if(!worldLifeResponse||!worldLifeResponse.ok())throw new Error('Stage 26 world-life preview URL failed to load');
+   const worldLifeFlag=await worldLifePage.evaluate(()=>!!(window.ELDORIA_WORLD_LIFE_PREVIEW&&window.ELDORIA_WORLD_LIFE_PREVIEW.enabled));
+   if(!worldLifeFlag)throw new Error('Stage 26 opt-in world-life flag was not enabled');
+   await worldLifePage.locator('#playerName').fill('Stage26 QA');
+   await worldLifePage.locator('#startBtn').click();
+   await worldLifePage.locator('#game').waitFor({state:'visible',timeout:5000});
+   await worldLifePage.waitForTimeout(500);
+   if(await worldLifePage.locator('#modal').evaluate(el=>el.classList.contains('open')))await worldLifePage.keyboard.press('Escape');
+   for(const biome of ['main','swamp','ash']){
+    await worldLifePage.evaluate(id=>{
+     const destination=id==='main'?{x:780,y:1220}:{x:1856,y:576};switchMap(id,destination.x,destination.y);
+     const z=state.zone,trees=(z.solids||[]).filter(o=>o.draw==='tree');let fixture=null,best=Infinity;
+     for(let r=1;r<z.rows-1;r++)for(let c=1;c<z.cols-1;c++){
+      if(z.tiles[r*z.cols+c]!==TILE.PATH)continue;const x=c*TS+TS/2,y=r*TS+TS/2;
+      if(Math.hypot(x-z.village.cx,y-z.village.cy)<330)continue;
+      const connected=[[1,0],[-1,0],[0,1],[0,-1]].some(([dx,dy])=>z.tiles[(r+dy)*z.cols+c+dx]===TILE.PATH);if(!connected)continue;
+      for(const tree of trees){const separation=Math.hypot(x-tree.x,y-tree.y);if(separation<420||separation>720)continue;const score=Math.abs(separation-560)+Math.abs(Math.hypot(x-z.village.cx,y-z.village.cy)-620);if(score<best){best=score;fixture={road:{x,y},tree:{x:tree.x,y:tree.y},separation};}}
+     }
+     if(!fixture)throw new Error('Stage 26 '+id+' map lacks a nearby existing road/tree pair');
+     state.player.x=(fixture.road.x+fixture.tree.x)/2;state.player.y=(fixture.road.y+fixture.tree.y)/2;state.player.vx=0;state.player.vy=0;snapCamera();return fixture;
+    },biome);
+    await worldLifePage.waitForTimeout(500);
+    const result=await worldLifePage.evaluate(()=>{
+     const z=state.zone,p=state.player,preview=window.ELDORIA_WORLD_LIFE_PREVIEW;
+     const npcBefore=JSON.stringify(z.npcs),solidCount=z.solids.length,enemyCount=z.enemies.length,tileCount=z.tiles.length;
+     const playerBefore=[p.x,p.y,p.vx,p.vy],weatherBefore={...state.weather},view={x0:0,y0:0,x1:z.w,y1:z.h};
+     stage26ResetStats(z);drawStage26WorldLife(z,view,()=>true);const worldStats={...preview.stats};const weatherModes={};
+     for(const mode of ['clear','rain','fog','storm']){state.weather={...weatherBefore,type:mode};preview.stats.weatherMotes=0;drawStage26WeatherDetails();weatherModes[mode]={type:preview.stats.weatherType,motes:preview.stats.weatherMotes};}
+     state.weather=weatherBefore;
+     const unchanged=npcBefore===JSON.stringify(z.npcs)&&solidCount===z.solids.length&&enemyCount===z.enemies.length&&tileCount===z.tiles.length&&playerBefore.join(':')===[p.x,p.y,p.vx,p.vy].join(':');
+     return {worldStats,weatherModes,unchanged};
+    });
+    const stats=result.worldStats;if(stats.biome!==biome)throw new Error('Stage 26 '+biome+' biome mismatch: '+JSON.stringify(stats));
+    if(stats.roadCells<1||stats.visibleRoadCells<1||stats.distantCaravans!==1)throw new Error('Stage 26 '+biome+' did not draw a distant caravan on an existing path: '+JSON.stringify(stats));
+    if(stats.forestTrees<1||stats.birdFlocks!==1||stats.birds!==4)throw new Error('Stage 26 '+biome+' did not draw a flock over existing trees: '+JSON.stringify(stats));
+    for(const mode of ['clear','rain','fog','storm'])if(result.weatherModes[mode].type!==mode||result.weatherModes[mode].motes<1)throw new Error('Stage 26 '+biome+' did not cover '+mode+' weather: '+JSON.stringify(result.weatherModes));
+    if(!result.unchanged)throw new Error('Stage 26 '+biome+' ambient drawing modified NPCs, world collections, tiles or player motion');
+    await worldLifePage.screenshot({path:'artifacts/world-life-'+biome+'.png',fullPage:true});
+    console.log('Stage 26 world-life pass:',JSON.stringify({biome,stats,weatherModes:result.weatherModes,gameStateUnchanged:result.unchanged}));
+   }
+   if(worldLifeErrors.length)throw new Error(worldLifeErrors.join('\\n'));
+   await worldLifePage.close();
+
   await page.screenshot({path:'artifacts/eldoria-smoke.png',fullPage:true}).catch(()=>{});
   console.log('PASS: game loads; creator, Dev Console, safe report and opt-in tree texture preview work');
  }finally{await browser.close()}

@@ -21,3 +21,5 @@
 | VIS-024 | Stage 24 settlement detail preview has not yet received owner-side visual review | Preview remains opt-in pending checks for paving contrast, facade overlap and lamp readability in all three villages | Compare default and preview modes in Вереск, Тихая Заводь and Пепельный дозор; inspect merchants, doorways, NPC readability and FPS |
 
 | VIS-025 | Stage 25 town-life preview has not yet received owner-side visual review | Preview remains opt-in pending checks for smoke placement, cloth/sign motion, resident-overlay readability and frame cost in all three settlements | Compare default and preview modes in Вереск, Тихая Заводь and Пепельный дозор; verify NPC labels, shop interactions and FPS |
+
+| VIS-026 | Stage 26 world-life preview has not yet received owner-side visual review | Preview remains opt-in pending checks for convoy scale/road placement, bird visibility and weather overlay subtlety | Compare normal and preview modes in Вереск, Тихая Заводь and Пепельный дозор; inspect day/night and all four weather types |
