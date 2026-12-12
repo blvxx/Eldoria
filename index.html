@@ -3065,6 +3065,107 @@ function drawStage27NightLife(z,view,vis){
  ctx.restore();
 }
 
+// Stage 28 — roadside story vignettes. Placements are cached preview data, never world entities.
+function stage28RestStopsEnabled(z=state.zone){
+ const preview=window.ELDORIA_ROADSIDE_STORIES_PREVIEW;
+ return !!(preview&&preview.enabled&&z&&z.kind==='world');
+}
+function stage28StoryHash(value){
+ let hash=2166136261;
+ for(const ch of String(value??'')){hash^=ch.charCodeAt(0);hash=Math.imul(hash,16777619);}
+ return hash>>>0;
+}
+function stage28ResetStats(z=state.zone){
+ const preview=window.ELDORIA_ROADSIDE_STORIES_PREVIEW;if(!stage28RestStopsEnabled(z))return;
+ const s=preview.stats;s.biome=z.id;s.candidates=0;s.restStopsDrawn=0;s.campfires=0;s.shelters=0;s.supplyStops=0;
+}
+function stage28GetRestStops(z=state.zone){
+ const preview=window.ELDORIA_ROADSIDE_STORIES_PREVIEW;
+ if(!stage28RestStopsEnabled(z))return [];
+ if(!preview.cache)preview.cache=new WeakMap();
+ const cached=preview.cache.get(z);if(cached)return cached;
+ const protectedPoints=siteReserved(z.id).slice();
+ const add=(o,r)=>{if(o&&Number.isFinite(o.x)&&Number.isFinite(o.y))protectedPoints.push([o.x,o.y,r]);};
+ for(const o of z.camps||[])add(o,220);
+ for(const o of z.outposts||[])add(o,210);
+ for(const o of z.portals||[])add(o,230);
+ for(const o of z.exits||[])add(o,230);
+ for(const o of z.generatedSites||[])add(o,235);
+ for(const o of z.chests||[])add(o,150);
+ for(const o of z.npcs||[])add(o,130);
+ for(const o of z.shrines||[])add(o,145);
+ add(z.lair,280);add(z.waystone,135);add(z.stash,125);add(z.essenceAltar,150);
+ if(z.village)protectedPoints.push([z.village.cx,z.village.cy,520]);
+ const pathCells=[];
+ for(let r=1;r<z.rows-1;r++)for(let c=1;c<z.cols-1;c++){
+  if(z.tiles[r*z.cols+c]!==TILE.PATH)continue;
+  const x=c*TS+TS/2,y=r*TS+TS/2;
+  if(dist(x,y,z.village.cx,z.village.cy)<540)continue;
+  const left=z.tiles[r*z.cols+c-1]===TILE.PATH,right=z.tiles[r*z.cols+c+1]===TILE.PATH;
+  const up=z.tiles[(r-1)*z.cols+c]===TILE.PATH,down=z.tiles[(r+1)*z.cols+c]===TILE.PATH;
+  const horizontal=left||right,vertical=up||down;
+  if(horizontal===vertical)continue;
+  const seed=stage28StoryHash(z.id+':roadside:'+c+':'+r),sign=(seed&1)?1:-1;
+  const px=horizontal?0:sign,py=horizontal?sign:0;
+  const sx=x+px*TS*1.35,sy=y+py*TS*1.35,tile=z.tileAt(sx,sy);
+  if(tile!==TILE.GRASS&&tile!==TILE.DARK)continue;
+  if(z.solid(sx,sy,34))continue;
+  if(protectedPoints.some(([rx,ry,rr])=>dist(sx,sy,rx,ry)<rr+105))continue;
+  pathCells.push({x:sx,y:sy,roadX:x,roadY:y,rank:seed});
+ }
+ pathCells.sort((a,b)=>a.rank-b.rank);
+ const stops=[];
+ for(const point of pathCells){
+  if(stops.some(s=>dist(point.x,point.y,s.x,s.y)<440))continue;
+  const index=stops.length,kind=['fire','shelter','supplies'][index%3];
+  stops.push({x:point.x,y:point.y,kind,seed:point.rank,roadX:point.roadX,roadY:point.roadY});
+  if(stops.length>=3)break;
+ }
+ preview.cache.set(z,stops);preview.stats.candidates=pathCells.length;
+ return stops;
+}
+function drawStage28RestStop(site){
+ const z=state.zone,t=state.time||0,x=site.x,y=site.y;
+ const palette=z.id==='swamp'
+  ?{ground:'rgba(38,50,37,.32)',wood:'#574735',woodHi:'#98764b',cloth:'#71834d',clothHi:'#a9bd7a',fire:'#a9d77b',light:'#c8e69a',bag:'#7d684b',metal:'#87927c'}
+  :z.id==='ash'
+  ?{ground:'rgba(55,34,27,.34)',wood:'#554039',woodHi:'#a36b4d',cloth:'#80513c',clothHi:'#c58a63',fire:'#ff8746',light:'#ffc078',bag:'#785446',metal:'#a97855'}
+  :{ground:'rgba(56,44,31,.27)',wood:'#594332',woodHi:'#a17b50',cloth:'#465e70',clothHi:'#a9b5b4',fire:'#e98635',light:'#ffd18a',bag:'#82664b',metal:'#9d947d'};
+ ctx.save();shadow(x,y+5,58,14,.2);fillE(x,y+3,56,13,palette.ground);
+ if(site.kind==='fire'){
+  fillDepthRect(x-29,y-1,25,5,palette.wood,2);fillDepthRect(x+5,y-3,24,5,palette.wood,2);
+  ctx.strokeStyle=palette.woodHi;ctx.lineWidth=2;P();ctx.moveTo(x-25,y-1);ctx.lineTo(x-9,y+3);ctx.moveTo(x+10,y-3);ctx.lineTo(x+25,y+1);ctx.stroke();
+  for(let i=0;i<7;i++){const a=i/7*TAU;fillC(x+Math.cos(a)*12,y+Math.sin(a)*4,2.4,palette.metal);}
+  const pulse=Math.sin(t*9+site.seed*.001),rise=Math.sin(t*4.5+site.seed*.002)*1.5;
+  glowC(x,y-4+rise,10+pulse*1.2,palette.fire,24);
+  ctx.fillStyle=palette.fire;P();ctx.moveTo(x-6,y+1);ctx.quadraticCurveTo(x-10,y-8-pulse*2,x,y-18-rise);ctx.quadraticCurveTo(x+3,y-9,x+6,y+1);ctx.closePath();ctx.fill();
+  fillC(x,y-5,2.2,palette.light);
+  // A low bedroll and a small hanging kettle complete the resting scene.
+  fillRR(x-47,y-8,20,7,3,palette.cloth);fillRR(x-45,y-12,16,5,2,palette.clothHi);
+  ctx.strokeStyle=palette.metal;ctx.lineWidth=1.5;P();ctx.moveTo(x+18,y-19);ctx.lineTo(x+18,y-33);ctx.lineTo(x+33,y-33);ctx.stroke();fillRR(x+28,y-32,9,7,2,palette.metal);
+  for(let i=0;i<3;i++){const phase=t*2.7+i*2.4+site.seed*.001,ember=(t*8+i*9+site.seed*.01)%22;ctx.globalAlpha=.25*(1-ember/22);fillC(x+Math.sin(phase)*5,y-15-ember,1.1,palette.light);}
+  ctx.globalAlpha=1;
+ }else if(site.kind==='shelter'){
+  // Two poles and a low tarp, with a folded bedroll beneath it.
+  ctx.strokeStyle=palette.wood;ctx.lineWidth=3;P();ctx.moveTo(x-27,y+1);ctx.lineTo(x-18,y-36);ctx.lineTo(x+22,y-36);ctx.lineTo(x+32,y+1);ctx.stroke();
+  fillDepthPoly([[x-25,y-31],[x-8,y-48],[x+24,y-31],[x+30,y-25],[x-28,y-25]],palette.cloth);
+  ctx.strokeStyle=palette.clothHi;ctx.lineWidth=1.3;P();ctx.moveTo(x-18,y-34);ctx.lineTo(x-7,y-45);ctx.lineTo(x+19,y-31);ctx.stroke();
+  fillRR(x-13,y-12,35,8,3,palette.bag);fillRR(x-10,y-15,28,5,2,palette.clothHi);
+  fillRR(x+31,y-12,13,12,2,palette.bag);fillRR(x+33,y-15,9,5,2,palette.woodHi);
+ }else{
+  // A tiny parked handcart with bundled supplies; it is a drawn vignette, not a vehicle entity.
+  fillDepthRect(x-30,y-24,48,20,palette.wood,2);fillDepthRect(x-26,y-28,39,5,palette.woodHi,1);
+  ctx.strokeStyle=palette.wood;ctx.lineWidth=3;P();ctx.moveTo(x-26,y-3);ctx.lineTo(x-35,y+8);ctx.moveTo(x+12,y-3);ctx.lineTo(x+25,y+7);ctx.stroke();
+  for(const wx of [x-22,x+12]){fillC(wx,y+7,7,palette.wood);fillC(wx,y+7,3,palette.metal);}
+  fillE(x-12,y-32,11,7,palette.bag);fillE(x+3,y-33,10,8,palette.cloth);fillC(x-12,y-34,2,palette.woodHi);
+  ctx.strokeStyle=palette.clothHi;ctx.lineWidth=1.5;P();ctx.moveTo(x+26,y-1);ctx.lineTo(x+26,y-27);ctx.lineTo(x+39,y-31);ctx.stroke();
+  fillRR(x+35,y-30,8,6,2,palette.cloth);
+ }
+ ctx.restore();
+ const preview=window.ELDORIA_ROADSIDE_STORIES_PREVIEW,stats=preview&&preview.stats;
+ if(stats){stats.restStopsDrawn++;if(site.kind==='fire')stats.campfires++;else if(site.kind==='shelter')stats.shelters++;else stats.supplyStops++;}
+}
+
 function drawHouseSpriteOverlays(h){
   const {x,y,w}=h, hh=h.h, rh=h.roofH||74, base=y+hh;
   if(h.chimney){
@@ -7730,6 +7831,7 @@ function render(){
   stage25ResetStats(z);
   stage26ResetStats(z);
   stage27ResetStats(z);
+  stage28ResetStats(z);
   renderMainCtx=mainCtx||ctx;
   // Classic: исходная полноразмерная отрисовка без уменьшенного промежуточного буфера.
   const usePixel=false;
@@ -7753,6 +7855,7 @@ function render(){
   drawLoot(z,view);
   const list=[];
   if(z.kind==='world'){
+    for(const scene of stage28GetRestStops(z))if(vis(scene.x,scene.y))list.push({y:scene.y+14,o:scene,k:'stage28RestStop'});
     for(const o of z.solids){ const ox=o.r!=null?o.x:o.x+o.w/2; if(vis(ox,o.sortY)||(o.draw==='house'&&vis(ox,o.y))) list.push({y:o.sortY,o,k:'solid'}); }
     for(const b of z.bushes) if(vis(b.x,b.y)) list.push({y:b.y,o:b,k:'bush'});
     if(z.stash&&vis(z.stash.x,z.stash.y)) list.push({y:z.stash.y,o:z.stash,k:'stash'});
@@ -7776,7 +7879,7 @@ function render(){
   list.sort((a,b)=>a.y-b.y);
   for(const it of list){
     switch(it.k){
-      case 'solid': drawSolid(it.o); break; case 'bush': drawBush(it.o); break; case 'decor': drawDecor(it.o); break;
+      case 'solid': drawSolid(it.o); break; case 'bush': drawBush(it.o); break; case 'decor': drawDecor(it.o); break; case 'stage28RestStop': drawStage28RestStop(it.o); break;
       case 'torch': drawTorch(it.o); break; case 'portal': drawPortal(it.o); break; case 'npc': drawNPC(it.o); break;
       case 'enemy': drawEnemy(it.o); break; case 'chest': drawChest(it.o); break; case 'shrine': drawShrine(it.o); break; case 'player': drawPlayer(); break;
       case 'ally': drawAlly(it.o); break; case 'stash': drawStash(it.o); break; case 'cart': drawCart(it.o); break; case 'prisoner': drawPrisoner(it.o); break;
@@ -10352,6 +10455,14 @@ window.ELDORIA_WORLD_LIFE_PREVIEW={
 window.ELDORIA_NIGHT_LIFE_PREVIEW={
  enabled:new URLSearchParams(location.search).get('nightLifePreview')==='1',
  stats:{biome:'main',nightFactor:0,lampGlows:0,treeAnchors:0,fireflies:0}
+};
+</script>
+<script id="eldoria-roadside-stories-preview-loader">
+// Stage 28 is a read-only roadside scenery preview; no game-world objects or assets are added.
+window.ELDORIA_ROADSIDE_STORIES_PREVIEW={
+ enabled:new URLSearchParams(location.search).get('roadsideStoriesPreview')==='1',
+ cache:new WeakMap(),
+ stats:{biome:'main',candidates:0,restStopsDrawn:0,campfires:0,shelters:0,supplyStops:0}
 };
 </script>
 </body>

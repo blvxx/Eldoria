@@ -25,3 +25,5 @@
 | VIS-026 | Stage 26 world-life preview has not yet received owner-side visual review | Preview remains opt-in pending checks for convoy scale/road placement, bird visibility and weather overlay subtlety | Compare normal and preview modes in Вереск, Тихая Заводь and Пепельный дозор; inspect day/night and all four weather types |
 
 | VIS-027 | Stage 27 night-life preview has not yet received owner-side visual review | Preview remains opt-in pending checks for lamp-glow strength, firefly visibility and readability in all three biomes | Compare day/night and default/preview in main, swamp and Ash; inspect combat readability and FPS |
+
+| VIS-028 | Stage 28 roadside story preview has not yet received owner-side visual review | Preview remains opt-in pending checks for scene scale, ground placement, road clearance and overlap in all three biomes | Compare default/preview on main, swamp and Ash roads; inspect path readability, NPC visibility and FPS |

@@ -777,6 +777,42 @@ const {chromium}=require('playwright');
    if(nightLifeErrors.length)throw new Error(nightLifeErrors.join('\\n'));
    await nightLifePage.close();
 
+   // Stage 28 — deterministic roadside story scenes, read-only and outside gameplay sites.
+   const roadsidePage=await browser.newPage(),roadsideErrors=[];
+   roadsidePage.on('pageerror',e=>roadsideErrors.push(e.message));
+   roadsidePage.on('console',m=>{if(m.type()==='error')roadsideErrors.push(m.text())});
+   const roadsideResponse=await roadsidePage.goto('http://127.0.0.1:4173/?roadsideStoriesPreview=1',{waitUntil:'domcontentloaded'});
+   if(!roadsideResponse||!roadsideResponse.ok())throw new Error('Stage 28 roadside preview URL failed to load');
+   const roadsideFlag=await roadsidePage.evaluate(()=>!!(window.ELDORIA_ROADSIDE_STORIES_PREVIEW&&window.ELDORIA_ROADSIDE_STORIES_PREVIEW.enabled));
+   if(!roadsideFlag)throw new Error('Stage 28 opt-in flag was not enabled');
+   await roadsidePage.locator('#playerName').fill('Stage28 QA');
+   await roadsidePage.locator('#startBtn').click();
+   await roadsidePage.locator('#game').waitFor({state:'visible',timeout:5000});
+   await roadsidePage.waitForTimeout(500);
+   if(await roadsidePage.locator('#modal').evaluate(el=>el.classList.contains('open')))await roadsidePage.keyboard.press('Escape');
+   for(const biome of ['main','swamp','ash']){
+    const result=await roadsidePage.evaluate(id=>{
+     const destination=id==='main'?{x:780,y:1220}:{x:1856,y:576};switchMap(id,destination.x,destination.y);
+     const z=state.zone,p=state.player,preview=window.ELDORIA_ROADSIDE_STORIES_PREVIEW;
+     const stops=stage28GetRestStops(z);
+     if(!Array.isArray(stops)||stops.length<1||stops.length>3)throw new Error('Stage 28 '+id+' did not produce 1–3 bounded road scenes: '+JSON.stringify(stops));
+     const tilesBefore=JSON.stringify(z.tiles),npcsBefore=JSON.stringify(z.npcs),weatherBefore=JSON.stringify(state.weather);
+     const countsBefore=[z.solids.length,z.npcs.length,z.enemies.length,z.loot.length,z.chests.length,z.torches.length,z.camps.length,z.outposts.length];
+     const playerBefore=[p.x,p.y,p.vx,p.vy],first=stops[0];p.x=first.x;p.y=first.y+115;p.vx=0;p.vy=0;snapCamera();
+     render();const stats={...preview.stats};
+     const unchanged=tilesBefore===JSON.stringify(z.tiles)&&npcsBefore===JSON.stringify(z.npcs)&&weatherBefore===JSON.stringify(state.weather)&&countsBefore.join(':')===[z.solids.length,z.npcs.length,z.enemies.length,z.loot.length,z.chests.length,z.torches.length,z.camps.length,z.outposts.length].join(':');
+     const samePlayer=p.x===first.x&&p.y===first.y+115&&p.vx===0&&p.vy===0;
+     return {count:stops.length,types:stops.map(s=>s.kind),stats,unchanged,samePlayer,playerBefore};
+    },biome);
+    if(result.count<1||result.stats.candidates<1)throw new Error('Stage 28 '+biome+' has no eligible roadside candidates: '+JSON.stringify(result));
+    if(result.stats.biome!==biome||result.stats.restStopsDrawn<1)throw new Error('Stage 28 '+biome+' did not draw a visible roadside vignette: '+JSON.stringify(result));
+    if(!result.unchanged||!result.samePlayer)throw new Error('Stage 28 '+biome+' visual scenes modified game state: '+JSON.stringify(result));
+    await roadsidePage.screenshot({path:'artifacts/roadside-stories-'+biome+'.png',fullPage:true});
+    console.log('Stage 28 roadside-stories pass:',JSON.stringify({biome,count:result.count,types:result.types,stats:result.stats,gameStateUnchanged:result.unchanged}));
+   }
+   if(roadsideErrors.length)throw new Error(roadsideErrors.join('\\n'));
+   await roadsidePage.close();
+
   await page.screenshot({path:'artifacts/eldoria-smoke.png',fullPage:true}).catch(()=>{});
   console.log('PASS: game loads; creator, Dev Console, safe report and opt-in tree texture preview work');
  }finally{await browser.close()}
