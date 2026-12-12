@@ -79,7 +79,7 @@ test('Stage 24 does not change world generation, collision data, saves or gamepl
   sourceBetween('function drawStage24SettlementGround(z,cx,cy){','function drawStage24HouseDetails(h){')+
   sourceBetween('function drawStage24HouseDetails(h){','function drawStage24StreetLamp(t){')+
   sourceBetween('function drawStage24StreetLamp(t){','function drawStage24StallDetails(s){')+
-  sourceBetween('function drawStage24StallDetails(s){','const isNightish');
+  sourceBetween('function drawStage24StallDetails(s){','function drawHouseSpriteOverlays');
  assert.doesNotMatch(region,/PERSIST|localStorage|saveGame|loadFromSave/);
  assert.doesNotMatch(region,/\b(?:random|Math\.random)\s*\(/);
  assert.doesNotMatch(region,/state\.(?:player|zone|world|dungeon)\s*\.[A-Za-z_$][\w$]*\s*=(?!=)/);
