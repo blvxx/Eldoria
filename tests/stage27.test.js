@@ -10,7 +10,7 @@ test('Stage 27 night-life preview is opt-in and requests no assets',()=>{
 });
 test('Stage 27 night intensity reads the existing day/night clock',()=>{
  const helpers=sourceBetween('function stage27NightEnabled','function drawHouseSpriteOverlays(h){');
- assert.match(helpers,/state\.timeOfDay/);assert.match(helpers,/DAY_LEN/);assert.match(helpers,/Math\.cos/);assert.match(helpers,/stats\.nightFactor/);assert.match(helpers,/night<\.12/);
+ assert.match(helpers,/state\.timeOfDay/);assert.match(helpers,/DAY_LEN/);assert.match(helpers,/-Math\.cos/);assert.match(helpers,/stats\.nightFactor/);assert.match(helpers,/night<\.12/);
 });
 test('Stage 27 lamp glows reuse existing torch objects with a bounded draw count',()=>{
  const helpers=sourceBetween('function stage27NightEnabled','function drawHouseSpriteOverlays(h){');
