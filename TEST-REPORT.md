@@ -189,3 +189,11 @@
 - Real browser save → backup → reload → continue round-trip (schema v4) passed.
 - [Stage 26 Chromium screenshots and smoke-test artifact](https://github.com/blvxx/Eldoria/actions/runs/48920494885/artifacts/16593064379).
 - Owner-side visual review remains pending; preview stays opt-in via `?worldLifePreview=1`.
+
+
+## Stage 27 — night-life preview (validation pending)
+- Added deterministic, opt-in night ambience: bounded warm halos around existing torches and biome-colored fireflies around existing tree solids.
+- Night intensity reads the existing `state.timeOfDay` / `DAY_LEN` cycle; the effect is inactive during daylight.
+- Static regression tests cover the opt-in flag, existing-object sources, deterministic animation, draw bounds and render integration.
+- Chromium smoke coverage exercises main, swamp and Ash, checks night/day behavior and snapshots NPCs, world collections, tiles, weather and player motion.
+- CI validation and owner-side visual review are pending; preview remains opt-in via `?nightLifePreview=1`.
