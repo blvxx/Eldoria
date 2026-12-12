@@ -140,3 +140,11 @@
 - Enabled only with `?parallaxAtmospherePreview=1`; no new assets, network requests, gameplay entities or random-number calls.
 - Default rendering and existing directional shadows remain unchanged when the preview flag is absent.
 - Added static regression tests and Chromium coverage for all three world biomes.
+
+
+## Stage 24 — opt-in settlement detail preview
+- Added biome-specific procedural paving detail to the existing village plaza/path tiles in the kingdom, swamp and Ash settlements.
+- Added small facade accents to existing village houses and a decorative sign/trim for each existing market stall.
+- Restyled the existing settlement torches as ornamental street lamps while reusing the same torch objects and light sources.
+- Enabled only with `?settlementDetailPreview=1`; no images, network requests, new entities, collision changes or save fields.
+- Added static regression coverage and Chromium smoke tests for all three villages.
