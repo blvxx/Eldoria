@@ -2763,6 +2763,89 @@ function drawBush(b){
   if(b.berries) for(let i=0;i<4;i++) fillC(b.x-8+i*5,b.y-10+(i%2)*5,1.8,'#c0392b');
 }
 const isNightish = ()=>{ const ph=state.timeOfDay/DAY_LEN*TAU; return Math.cos(ph)<0.1; };
+function stage24SettlementEnabled(z=state.zone){
+  const preview=window.ELDORIA_SETTLEMENT_DETAIL_PREVIEW;
+  return !!(preview&&preview.enabled&&z&&z.kind==='world'&&z.village);
+}
+function drawStage24SettlementGround(z,cx,cy){
+  if(!stage24SettlementEnabled(z)) return;
+  const preview=window.ELDORIA_SETTLEMENT_DETAIL_PREVIEW, V=z.village;
+  preview.stats.biome=z.id;preview.stats.groundCells=0;preview.stats.pathCells=0;preview.stats.houseDetails=0;preview.stats.streetLamps=0;preview.stats.stallDetails=0;
+  const c0=Math.max(0,Math.floor((cx-TS)/TS)),c1=Math.min(z.cols-1,Math.floor((cx+W+TS)/TS));
+  const r0=Math.max(0,Math.floor((cy-TS)/TS)),r1=Math.min(z.rows-1,Math.floor((cy+H+TS)/TS));
+  const palette=z.id==='swamp'?{seam:'rgba(30,40,28,.26)',edge:'rgba(199,174,119,.18)',accent:'rgba(218,190,126,.25)'}:z.id==='ash'?{seam:'rgba(35,21,17,.29)',edge:'rgba(255,154,91,.16)',accent:'rgba(239,126,69,.20)'}:{seam:'rgba(73,55,39,.2)',edge:'rgba(255,235,194,.25)',accent:'rgba(112,91,67,.16)'};
+  ctx.save();ctx.lineWidth=1;
+  for(let r=r0;r<=r1;r++) for(let c=c0;c<=c1;c++){
+    const x=c*TS,y=r*TS,t=z.tiles[r*z.cols+c],inside=x+32>=V.x-TS&&x+32<=V.x+V.w+TS&&y+32>=V.y-TS&&y+32<=V.y+V.h+TS;
+    if(!inside||(t!==TILE.PLAZA&&t!==TILE.PATH)) continue;
+    const variant=stage16DetailHash(c,r,61);
+    if(t===TILE.PLAZA){
+      ctx.globalAlpha=.78;ctx.strokeStyle=palette.seam;P();
+      if(z.id==='swamp'){
+        for(let band=1;band<4;band++){const yy=y+band*16+(c%2)*2;ctx.moveTo(x+5,yy);ctx.lineTo(x+TS-5,yy);}
+        if(variant>.58){fillC(x+12+(c%3)*15,y+9+(r%3)*15,1.05,palette.accent);fillC(x+TS-13,y+TS-11,1.05,palette.accent);}
+      }else if(z.id==='ash'){
+        ctx.moveTo(x+8,y+12);ctx.lineTo(x+21,y+18);ctx.lineTo(x+17,y+29);ctx.moveTo(x+40,y+35);ctx.lineTo(x+50,y+41);
+        if(variant>.64){ctx.moveTo(x+TS-12,y+7);ctx.lineTo(x+TS-19,y+18);ctx.lineTo(x+TS-13,y+25);}
+      }else{
+        ctx.rect(x+5,y+5,TS-10,TS-10);ctx.moveTo(x+32,y+7);ctx.lineTo(x+32,y+21);ctx.moveTo(x+7,y+32);ctx.lineTo(x+21,y+32);
+        if(variant>.55){ctx.moveTo(x+42,y+TS-17);ctx.lineTo(x+TS-13,y+TS-17);}
+      }
+      ctx.stroke();
+      if(variant>.78){ctx.globalAlpha=.48;fillC(x+14+(c%3)*12,y+13+(r%3)*12,1.15,palette.accent);}
+      preview.stats.groundCells++;
+    }else{
+      ctx.globalAlpha=.62;ctx.strokeStyle=palette.edge;P();
+      if(z.id==='swamp'){ctx.moveTo(x+8,y+32);ctx.lineTo(x+TS-8,y+32);ctx.moveTo(x+24,y+6);ctx.lineTo(x+24,y+TS-6);}
+      else{ctx.moveTo(x+8,y+TS/2);ctx.lineTo(x+TS-8,y+TS/2);if(z.id==='ash'){ctx.moveTo(x+20,y+12);ctx.lineTo(x+27,y+19);}}
+      ctx.stroke();preview.stats.pathCells++;
+    }
+  }
+  ctx.restore();
+}
+function drawStage24HouseDetails(h){
+  if(!stage24SettlementEnabled()||!h||!h.village) return;
+  const preview=window.ELDORIA_SETTLEMENT_DETAIL_PREVIEW,z=state.zone,x=h.x,y=h.y,w=h.w,base=y+h.h,cx=x+w/2;
+  const palette=z.id==='swamp'?{trim:'#7f6949',wood:'#493d2d',metal:'#9a9368',leaf:'#718a45',flower:'#d2bd7a'}:z.id==='ash'?{trim:'#a46a4d',wood:'#4a3028',metal:'#a97855',leaf:'#75614b',flower:'#e58a53'}:{trim:'#b68b53',wood:'#684a35',metal:'#9b8a67',leaf:'#4d7b49',flower:'#d9a95c'};
+  const variant=stage16DetailHash(Math.round(x/TS),Math.round(y/TS),73);
+  ctx.save();
+  ctx.globalAlpha=.82;fillDepthRect(x+11,base-13,w-22,4,palette.wood,1);fillDepthRect(x+15,base-9,w-30,2,palette.trim,1);
+  ctx.globalAlpha=.76;fillDepthRect(cx-23,base-51,46,3,palette.wood,1);
+  fillDepthPoly([[cx-23,base-51],[cx,base-62-(variant>.5?3:0)],[cx+23,base-51]],palette.trim);
+  ctx.globalAlpha=.88;fillDepthRect(cx-20,base-48,40,2,palette.metal,1);
+  for(const wx of [x+18,x+w-44]){
+    fillDepthRect(wx-1,y+53,27,6,palette.wood,2);fillDepthRect(wx+1,y+52,23,2,palette.trim,1);
+    for(let i=0;i<3;i++){const fx=wx+5+i*8,fy=y+50-(i===1?3:0);ctx.strokeStyle=palette.leaf;ctx.lineWidth=1.5;P();ctx.moveTo(fx,fy+3);ctx.lineTo(fx-2,fy-3);ctx.moveTo(fx,fy+3);ctx.lineTo(fx+2,fy-4);ctx.stroke();fillC(fx,fy-4,1.8,palette.flower);}
+  }
+  const lx=x+w*.78,ly=base-79;ctx.strokeStyle=palette.metal;ctx.lineWidth=2;P();ctx.moveTo(lx,ly-7);ctx.lineTo(lx,ly+2);ctx.stroke();
+  fillDepthRect(lx-5,ly+1,10,13,palette.wood,2);fillDepthRect(lx-3,ly+3,6,8,z.id==='ash'?'#d57b49':z.id==='swamp'?'#c5b274':'#f3d17b',1);
+  ctx.globalAlpha=.34;fillC(lx,ly+7,2.4,palette.flower);
+  if(variant>.62){ctx.globalAlpha=.78;ctx.strokeStyle=palette.trim;ctx.lineWidth=2;P();ctx.moveTo(x+13,y+17);ctx.lineTo(x+13,y+38);ctx.moveTo(x+w-13,y+17);ctx.lineTo(x+w-13,y+38);ctx.stroke();}
+  ctx.restore();preview.stats.houseDetails++;
+}
+function drawStage24StreetLamp(t){
+  const preview=window.ELDORIA_SETTLEMENT_DETAIL_PREVIEW,z=state.zone;
+  const palette=z.id==='swamp'?{post:'#544431',metal:'#9b936e',glass:'#c8c08a',glow:'#d9d19a'}:z.id==='ash'?{post:'#49322b',metal:'#a66e50',glass:'#f0a36d',glow:'#f29b60'}:{post:'#594333',metal:'#a28d63',glass:'#f4d28a',glow:'#ffe1a0'};
+  const tm=state.time,fl=Math.sin(tm*11+t.x*.13)*.9;
+  ctx.save();shadow(t.x,t.y+1,8,2,.22);
+  fillDepthPoly([[t.x-7,t.y-2],[t.x-5,t.y-7],[t.x+5,t.y-7],[t.x+7,t.y-2]],palette.metal);
+  fillDepthRect(t.x-2.4,t.y-50,4.8,45,palette.post,1);fillDepthRect(t.x-5,t.y-26,10,3,palette.metal,1);
+  ctx.strokeStyle=palette.metal;ctx.lineWidth=2;P();ctx.moveTo(t.x,t.y-48);ctx.lineTo(t.x,t.y-58);ctx.lineTo(t.x+7,t.y-62);ctx.stroke();
+  fillDepthRect(t.x-7,t.y-65,14,3,palette.metal,1);fillDepthPoly([[t.x-9,t.y-62],[t.x,t.y-70],[t.x+9,t.y-62]],palette.post);
+  fillDepthRect(t.x-6,t.y-61,12,16,palette.glass,2);ctx.strokeStyle=palette.metal;ctx.lineWidth=1.4;rrp(ctx,t.x-6,t.y-61,12,16,2);ctx.stroke();
+  fillDepthRect(t.x-8,t.y-46,16,3,palette.metal,1);fillC(t.x,t.y-53+fl*.35,2.4,palette.glow);
+  ctx.globalAlpha=.48;fillE(t.x,t.y-53,7,4,palette.glow);ctx.restore();preview.stats.streetLamps++;
+}
+function drawStage24StallDetails(s){
+  if(!stage24SettlementEnabled()) return;
+  const preview=window.ELDORIA_SETTLEMENT_DETAIL_PREVIEW,z=state.zone,x=s.x,y=s.y,w=s.w,cx=x+w/2;
+  const colors=z.id==='swamp'?['#78864c','#d6c18a']:z.id==='ash'?['#7c3d2c','#d28a5d']:['#365e78','#c8a05e'];
+  ctx.save();fillDepthRect(cx-17,y-85,34,17,colors[0],3);ctx.strokeStyle=colors[1];ctx.lineWidth=2;rrp(ctx,cx-17,y-85,34,17,3);ctx.stroke();
+  ctx.font='bold 9px sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillStyle='#fff0cc';ctx.fillText(z.id==='swamp'?'ТОРГ':'РЫНОК',cx,y-76);
+  ctx.strokeStyle=colors[1];ctx.lineWidth=2;P();ctx.moveTo(cx,y-68);ctx.lineTo(cx,y-62);ctx.stroke();
+  for(let i=0;i<3;i++){const px=x+17+i*(w-34)/2;fillRR(px-5,y-12,10,7,2,colors[i%2]);fillC(px,y-18,3,['#b75f43','#d2aa57','#7d9a56'][i]);}
+  ctx.restore();preview.stats.stallDetails++;
+}
 function drawHouseSpriteOverlays(h){
   const {x,y,w}=h, hh=h.h, rh=h.roofH||74, base=y+hh;
   if(h.chimney){
@@ -2783,6 +2866,7 @@ function drawHouseSpriteOverlays(h){
     glowC(fx,fy-15,5+Math.sin(state.time*8)*1.2,'#e67e22',20);
     fillDepthRect(fx-17,fy+4,34,8,'#424949',2); fillDepthRect(fx-7,fy+12,14,8,'#343a3b',2);
   }
+  drawStage24HouseDetails(h);
 }
 function drawHouseSprite(h){
   const image=eldoriaWorldSpriteAssets.houses;
@@ -2891,6 +2975,7 @@ function drawHouse(h){
     glowC(fx,fy-15,5+Math.sin(state.time*8)*1.2,'#e67e22',20);
     fillDepthRect(fx-17,fy+4,34,8,'#424949',2); fillDepthRect(fx-7,fy+12,14,8,'#343a3b',2);
   }
+  drawStage24HouseDetails(h);
 }
 function drawTower(t){
   if(drawTowerSprite(t)) return;
@@ -2913,6 +2998,7 @@ function drawStall(s){
   const goods=['#e74c3c','#3498db','#f1c40f','#2ecc71','#9b59b6'];
   for(let i=0;i<5;i++) fillC(x+12+i*(w-24)/4,y-18,5,goods[i]);
   for(let i=0;i<6;i++){ const x0=x-6+i*(w+12)/6, x1=x-6+(i+1)*(w+12)/6, col=i%2?'#ecf0f1':'#c0392b'; fillDepthPoly([[x0,y-62],[x1,y-62],[x1,y-46],[x0,y-46]],col); ctx.strokeStyle='rgba(0,0,0,0.15)'; ctx.lineWidth=0.7; P(); ctx.moveTo(x0,y-46); ctx.quadraticCurveTo((x0+x1)/2,y-40,x1,y-46); ctx.stroke(); }
+  drawStage24StallDetails(s);
 }
 function drawWell(o){
   shadow(o.x,o.y+4,30,10);
@@ -2927,6 +3013,7 @@ function drawCrate(o){
   else { ctx.fillStyle='#a1887f'; ctx.fillRect(o.x-o.r,o.y-o.r*1.8,o.r*2,o.r*1.8); ctx.strokeStyle='#6d4c41'; ctx.lineWidth=2; ctx.strokeRect(o.x-o.r,o.y-o.r*1.8,o.r*2,o.r*1.8); P(); ctx.moveTo(o.x-o.r,o.y-o.r*1.8); ctx.lineTo(o.x+o.r,o.y); ctx.stroke(); }
 }
 function drawTorch(t){
+  if(stage24SettlementEnabled()&&t.x>=state.zone.village.x-48&&t.x<=state.zone.village.x+state.zone.village.w+48&&t.y>=state.zone.village.y-48&&t.y<=state.zone.village.y+state.zone.village.h+48){drawStage24StreetLamp(t);return;}
   shadow(t.x,t.y+1,6,2);
   if(!t.wall){ ctx.fillStyle='#5d4037'; ctx.fillRect(t.x-2,t.y-34,4,34); }
   else { ctx.fillStyle='#424949'; ctx.fillRect(t.x-5,t.y-30,10,4); }
@@ -6357,6 +6444,7 @@ function drawGroundWorld(z,cx,cy){
       drawWaterReflections(c*TS,r*TS,swamp,volcanic);
     }
   }
+  drawStage24SettlementGround(z,cx,cy);
   drawStage16BiomeDetailPreview(z,cx,cy);
   const vis=(x,y)=>x>cx-60&&x<cx+W+60&&y>cy-60&&y<cy+H+80;
   for(const f of z.flowers) if(vis(f.x,f.y)){
@@ -10005,6 +10093,10 @@ window.addEventListener('load',()=>{
 <script id="eldoria-parallax-atmosphere-preview-loader">
 // Stage 23 is a code-only world rendering preview; standard sessions remain unchanged.
 window.ELDORIA_PARALLAX_PREVIEW={enabled:new URLSearchParams(location.search).get('parallaxAtmospherePreview')==='1',stats:{backgroundLayers:0,foregroundLayers:0,shadowPasses:0,biome:'main'}};
+</script>
+<script id="eldoria-settlement-detail-preview-loader">
+// Stage 24 reuses existing settlement geometry and torches; no assets or game objects are added.
+window.ELDORIA_SETTLEMENT_DETAIL_PREVIEW={enabled:new URLSearchParams(location.search).get('settlementDetailPreview')==='1',stats:{biome:'main',groundCells:0,pathCells:0,houseDetails:0,streetLamps:0,stallDetails:0}};
 </script>
 </body>
 </html>
