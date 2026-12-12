@@ -11,7 +11,7 @@ function sourceBetween(start,end){
  return html.slice(a,b);
 }
 
-test('Stage 27 Adventurer atlas loader is opt-in and validates its 768x1280 dimensions',()=>{
+test('Stage 27 Adventurer atlas loader is opt-in and validates its 384x640 dimensions',()=>{
  const start=html.indexOf('<script id="eldoria-character-sprite-preview-loader">');
  const end=html.indexOf('</script>',start);
  assert.ok(start>=0&&end>start,'Stage 27 loader must exist');
@@ -29,7 +29,8 @@ test('Stage 27 character adapter covers four directions and four animation state
  for(const action of ['idle','run','attack1','attack2'])assert.match(helper,new RegExp(action+':'));
  assert.match(helper,/row\*40/);
  assert.match(helper,/frame\*48/);
- assert.match(helper,/frame=Math\.floor/);
+ assert.match(helper,/const frame=action==='idle'/);
+ assert.match(helper,/Math\.floor\(now\*5\.5\)/);
 });
 
 test('Stage 27 renderer preserves the procedural renderer as the fallback',()=>{
