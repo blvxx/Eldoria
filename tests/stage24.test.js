@@ -64,7 +64,7 @@ test('Stage 24 street lamps reuse existing torch instances and do not add light 
 });
 
 test('Stage 24 market stall detail is decorative and leaves merchant interaction unchanged',()=>{
- const helper=sourceBetween('function drawStage24StallDetails(s){','const isNightish');
+ const helper=sourceBetween('function drawStage24StallDetails(s){','function drawHouseSpriteOverlays');
  assert.match(helper,/ТОРГ/);
  assert.match(helper,/РЫНОК/);
  assert.match(helper,/preview\.stats\.stallDetails\+\+/);
