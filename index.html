@@ -4861,7 +4861,7 @@ function resolveCharacterLayers(base,appearance){
   const capeStyles={none:{cape:null,capeLength:null},short:{cape:r.trim,capeLength:'short'},long:{cape:r.trim,capeLength:'long'}};
   apply('cape',capeStyles[a.layers.cape]||{});
   const hair={hair:a.hairColor||r.hair,hairStyle:a.hairStyle||'short'};
-  if(a.hairStyle==='long')hair.cape=L.cape||r.trim;
+  if(a.hairStyle==='long'&&a.layers.cape==='class')hair.cape=L.cape||r.trim;
   if(a.hairStyle==='mohawk')hair.plume=r.trim;
   if(a.feature==='scar')hair.scar=true;
   if(a.feature==='freckles')hair.freckles=true;
@@ -9578,7 +9578,7 @@ function initAppearanceEditor(){
     $('raceDetails').innerHTML=`<b>${esc(race.name)} — особенности:</b> ${esc(race.desc)}<br><b>Внешние признаки:</b> ${race.ears?'заострённые уши,':'обычные уши,'} кожа ${esc(race.skin)}, волосы ${esc(race.hair)}.<br><b>Расовые характеристики:</b> в текущей версии раса задаёт внешние особенности; отдельные числовые боевые бонусы для рас пока не прописаны.<br><b>Стартовые параметры Путника:</b> HP ${b.maxHp} · Мана ${b.maxMana} · ATK ${b.atk} · DEF ${b.def} · Маг. ATK ${b.magAtk} · Маг. DEF ${b.magDef} · Скорость ${b.speed}.`;
     $('appearanceSummary').textContent=`${race.name} · ${APPEARANCE_HAIRSTYLES.find(x=>x[0]===draft.hairStyle)?.[1]||'Короткая'} причёска · ${draft.feature==='scar'?'шрам':draft.feature==='freckles'?'веснушки':'без особенностей'}`;
     pctx.clearRect(0,0,360,348);const gr=pctx.createRadialGradient(180,230,15,180,210,175);gr.addColorStop(0,'#536176');gr.addColorStop(1,'#182337');pctx.fillStyle=gr;pctx.fillRect(0,0,360,348); if(!ctx)return;
-    pctx.save();pctx.translate(0,4);const old=ctx;ctx=pctx;const base=appearanceLook(CLASSES.traveler.look,draft);base.head='';base.headCol=null;base.scale=2.25;base.face=1;base.idle=performance.now()/500;drawHumanoid(180,302,base);ctx=old;pctx.restore();
+    pctx.save();pctx.translate(0,4);const old=ctx;ctx=pctx;const base=appearanceLook(CLASSES.traveler.look,draft);if(draft.layers.helmet==='class'){base.head='';base.headCol=null;base.plume=null;}base.scale=2.25;base.face=1;base.idle=performance.now()/500;drawHumanoid(180,302,base);ctx=old;pctx.restore();
   };
   Object.entries(RACES).forEach(([id,r])=>{
     let b=raceGrid.querySelector(`[data-race="${id}"]`);

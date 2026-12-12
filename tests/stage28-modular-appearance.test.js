@@ -14,6 +14,7 @@ test('Stage 28 validates independent cosmetic appearance layers',()=>{
  assert.ok(html.includes('const APPEARANCE_LAYER_CHOICES=Object.freeze'));
  for(const slot of ['armor','helmet','cape','shield','accessory'])assert.ok(html.includes(slot+':['));
  const resolver=sourceBetween('function resolveCharacterLayers','function appearanceLook');
+ assert.ok(resolver.includes("a.hairStyle==='long'&&a.layers.cape==='class'"));
  for(const slot of ['body','armor','cape','hair','helmet','accessory','weapon','shield'])assert.ok(resolver.includes("apply('"+slot+"'"));
  assert.ok(resolver.includes('stack.push'));
 });
@@ -21,6 +22,8 @@ test('Stage 28 exposes cosmetic layer choices and race details in the creator',(
  for(const id of ['armorLayerOptions','helmetLayerOptions','capeLayerOptions','shieldLayerOptions','accessoryLayerOptions'])assert.ok(html.includes('id="'+id+'"'));
  assert.ok(html.includes('dataset.appearanceLayer'));
  assert.ok(html.includes('Слои меняют только внешний вид'));
+ const creator=sourceBetween('function initAppearanceEditor','function initCreator');
+ assert.ok(creator.includes("if(draft.layers.helmet==='class')"));
  for(const race of ['dragonkin','goblin','noctari','mycelid','skyran'])assert.ok(html.includes("a.race==='"+race+"'"));
 });
 test('Stage 28 appearance is saved and older profiles are normalized safely',()=>{
