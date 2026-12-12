@@ -3892,7 +3892,7 @@ function genWorld(){
   z.essenceAltar={x:820,y:1370,sortY:1370}; // интерактивный алтарь вне маршрутов и коллизий
   for(const [x,y,b] of [[650,1040,false],[675,1035,true],[880,1460,true],[1090,1050,false],[640,1440,false],[430,1300,true]]) add({draw:'crate',x,y,r:12,barrel:b,sortY:y});
   z.torchesBase=[[440,1080],[1120,1080],[440,1500],[1120,1500],[780,920],[780,1515],[600,1250],[960,1250]].map(([x,y])=>({x,y}));
-  z.torchesExtra=[{x:700,y:1000,minLvl:2},{x:860,y:1000,minLvl:2},{x:520,y:1190,minLvl:2},{x:1040,y:1190,minLvl:2},{x:600,y:1515,minLvl:3},{x:960,y:1515,minLvl:3},{x:330,y:1180,minLvl:3},{x:1200,y:1180,minLvl:3},{x:500,y:800,minLvl:2},{x:1000,y:800,minLvl:2},{x:500,y:1690,minLvl:3},{x:1000,y:1690,minLvl:3}];
+  z.torchesExtra=[{x:700,y:1000,minLvl:2},{x:860,y:1000,minLvl:2},{x:520,y:1190,minLvl:2},{x:1040,y:1190,minLvl:2},{x:600,y:1515,minLvl:3},{x:960,y:1515,minLvl:3},{x:330,y:1180,minLvl:3},{x:1200,y:1180,minLvl:3},{x:500,y:800,minLvl:2},{x:1120,y:960,minLvl:2},{x:500,y:1690,minLvl:3},{x:1000,y:1690,minLvl:3}];
   // Таверна у восточных ворот (уровень 4)
   z.solidsExtra=[{draw:'house',x:1190,y:1010,w:150,h:100,roof:'#7e5109',wall:'#d7b98e',sign:'🍺',chimney:true,village:true,spriteStyle:1,sortY:1110,minLvl:4}];
   z.vdecorAll=[
