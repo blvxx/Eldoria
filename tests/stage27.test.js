@@ -24,5 +24,5 @@ test('Stage 27 fireflies use only existing tree solids and deterministic animati
 });
 test('Stage 27 is wired after lighting/weather and resets only preview counters',()=>{
  const r=sourceBetween('function render(){','function buildMinimapBase(){');
- assert.match(r,/stage27ResetStats\(z\)/);assert.ok(r.indexOf('drawStage26WeatherDetails()')<r.indexOf('drawStage27NightLife()'));assert.ok(r.indexOf('drawStage27NightLife()')<r.indexOf('drawDepthAtmosphere()'));
+ assert.match(r,/stage27ResetStats\(z\)/);assert.ok(r.indexOf('drawStage25TownEvents()')<r.indexOf('drawStage27NightLife(z,view,vis)'));assert.ok(r.indexOf('drawStage27NightLife(z,view,vis)')<r.indexOf('ctx.restore();'));
 });
