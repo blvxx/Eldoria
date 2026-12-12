@@ -18,7 +18,7 @@ test('Stage 28 protects sites, NPCs, chests and map landmarks from visual placem
 });
 test('Stage 28 placements are deterministic, cached and do not touch gameplay collections',()=>{
  const helpers=sourceBetween('function stage28RestStopsEnabled','function drawStage28RestStop(site){');
- assert.match(helpers,/stage28StoryHash/);assert.match(helpers,/preview\.cache\.get\(z\)/);assert.match(helpers,/preview\.cache\.set\(z,stops\)/);assert.doesNotMatch(helpers,/\b(?:random|Math\.random)\s*\(/);
+ assert.match(helpers,/stage28StoryHash/);assert.match(helpers,/preview\.cache\.get\(z\)/);assert.match(helpers,/preview\.cache\.set\(z,stops\)/);assert.doesNotMatch(helpers,/s\.candidates=0/);assert.doesNotMatch(helpers,/\b(?:random|Math\.random)\s*\(/);
  assert.doesNotMatch(helpers,/z\.(?:solids|npcs|enemies|loot|chests|camps|outposts|torches)\s*\.\s*(?:push|pop|splice|sort)\s*\(/);
 });
 test('Stage 28 scenery has three code-drawn variants and bounded count',()=>{
