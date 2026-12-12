@@ -719,7 +719,7 @@ const {chromium}=require('playwright');
      const z=state.zone,p=state.player,preview=window.ELDORIA_WORLD_LIFE_PREVIEW;
      const npcBefore=JSON.stringify(z.npcs),solidCount=z.solids.length,enemyCount=z.enemies.length,tileCount=z.tiles.length;
      const playerBefore=[p.x,p.y,p.vx,p.vy],weatherBefore={...state.weather},view={x0:0,y0:0,x1:z.w,y1:z.h};
-     drawStage26WorldLife(z,view,()=>true);const worldStats={...preview.stats};const weatherModes={};
+     stage26ResetStats(z);drawStage26WorldLife(z,view,()=>true);const worldStats={...preview.stats};const weatherModes={};
      for(const mode of ['clear','rain','fog','storm']){state.weather={...weatherBefore,type:mode};preview.stats.weatherMotes=0;drawStage26WeatherDetails();weatherModes[mode]={type:preview.stats.weatherType,motes:preview.stats.weatherMotes};}
      state.weather=weatherBefore;
      const unchanged=npcBefore===JSON.stringify(z.npcs)&&solidCount===z.solids.length&&enemyCount===z.enemies.length&&tileCount===z.tiles.length&&playerBefore.join(':')===[p.x,p.y,p.vx,p.vy].join(':');
