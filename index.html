@@ -2944,6 +2944,72 @@ function drawStage25TownEvents(){
   ctx.restore();preview.stats.birds++;
  }
 }
+// Stage 26 — distant world life. Canvas-only: reads map roads, existing trees and current weather.
+function stage26WorldEnabled(z=state.zone){const preview=window.ELDORIA_WORLD_LIFE_PREVIEW;return !!(preview&&preview.enabled&&z&&z.kind==='world'&&z.village);}
+function stage26WorldSeed(value){let hash=2166136261;for(const ch of String(value??'')){hash^=ch.charCodeAt(0);hash=Math.imul(hash,16777619);}return hash>>>0;}
+function stage26ResetStats(z=state.zone){
+ const preview=window.ELDORIA_WORLD_LIFE_PREVIEW;if(!stage26WorldEnabled(z))return;
+ const s=preview.stats;s.biome=z.id;s.roadCells=0;s.visibleRoadCells=0;s.distantCaravans=0;s.forestTrees=0;s.birdFlocks=0;s.birds=0;s.weatherMotes=0;s.weatherType=state.weather&&state.weather.type||'clear';
+}
+function stage26WorldCache(z){
+ const preview=window.ELDORIA_WORLD_LIFE_PREVIEW;if(!preview||!z||z.kind!=='world')return {roads:[],trees:[]};
+ if(!preview.cache)preview.cache=new WeakMap();const cached=preview.cache.get(z);if(cached)return cached;
+ const cols=z.cols||WCOLS,rows=z.rows||WROWS,tiles=z.tiles||[],roads=[],dirs=[[1,0],[-1,0],[0,1],[0,-1]];
+ for(let r=1;r<rows-1;r++)for(let c=1;c<cols-1;c++){
+  if(tiles[r*cols+c]!==TILE.PATH)continue;
+  const x=c*TS+TS/2,y=r*TS+TS/2;if(dist(x,y,z.village.cx,z.village.cy)<330)continue;
+  let dx=0,dy=0;for(const [sx,sy] of dirs){if(tiles[(r+sy)*cols+c+sx]===TILE.PATH){dx=sx;dy=sy;break;}}
+  if(dx||dy)roads.push({x,y,dx,dy});
+ }
+ const trees=(z.solids||[]).filter(o=>o&&o.draw==='tree'&&Number.isFinite(o.x)&&Number.isFinite(o.y));
+ const result={roads,trees};preview.cache.set(z,result);return result;
+}
+function drawStage26DistantCaravan(cell,distance,seed,z){
+ const t=state.time,drift=Math.sin(t*.31+seed*.001)*15,scale=clamp(.72-distance/2450,.34,.58);
+ const ink=z.id==='ash'?'#49332d':z.id==='swamp'?'#3e4935':'#3e3930',cloth=z.id==='ash'?'#9c6446':z.id==='swamp'?'#8b8b55':'#a77b48';
+ ctx.save();ctx.translate(cell.x+cell.dx*drift,cell.y+cell.dy*drift);ctx.rotate(Math.atan2(cell.dy,cell.dx));ctx.scale(scale,scale);ctx.globalAlpha=clamp(.67-distance/2500,.22,.48);
+ fillE(-27,-5,9,4,ink);fillE(-20,-10,3.2,6,ink);fillE(-28,-10,5,3.4,cloth);fillE(-22,-14,4,2.4,cloth);
+ ctx.strokeStyle=C(ink);ctx.lineWidth=1.8;P();const gait=Math.sin(t*4.2+seed*.01)*2.1;
+ ctx.moveTo(-32,-2);ctx.lineTo(-34,4+gait);ctx.moveTo(-24,-2);ctx.lineTo(-23,4-gait);ctx.moveTo(-17,-2);ctx.lineTo(-16,4+gait);ctx.stroke();
+ fillRR(-10,-12,24,10,2,ink);fillRR(-7,-18,15,7,2,cloth);fillRR(-6,-18,13,3,1,shade(cloth,.2));fillC(-5,1,3.1,'#282924');fillC(10,1,3.1,'#282924');
+ ctx.strokeStyle=C(ink);ctx.lineWidth=1.4;P();ctx.moveTo(-5,-1);ctx.lineTo(-5,4);ctx.moveTo(10,-1);ctx.lineTo(10,4);ctx.stroke();
+ fillE(-47,-4,7,3.5,ink);fillE(-42,-9,2.7,5,ink);fillE(-48,-9,4,2.8,cloth);
+ ctx.strokeStyle=C(ink);ctx.lineWidth=1.5;P();ctx.moveTo(-50,-1);ctx.lineTo(-52,3-gait);ctx.moveTo(-43,-1);ctx.lineTo(-42,3+gait);ctx.stroke();
+ ctx.globalAlpha*=.45;for(let i=0;i<3;i++)fillE(-58-i*6,-1+Math.sin(t*1.8+i+seed)*1.5,2.2-i*.35,1.1,'#b7a58a');ctx.restore();
+}
+function drawStage26BirdFlock(tree,distance,seed,z){
+ const t=state.time,treeScale=tree.s||1,x=tree.x+Math.sin(t*.17+seed*.002)*42,y=tree.y-treeScale*105-18+Math.sin(t*.42+seed*.001)*8,scale=clamp(.78-distance/2600,.34,.62);
+ ctx.save();ctx.translate(x,y);ctx.scale(scale,scale);ctx.strokeStyle=C(z.id==='ash'?'#d1b6a4':z.id==='swamp'?'#d5d9bb':'#303a32');ctx.lineWidth=1.8;ctx.lineCap='round';ctx.globalAlpha=.62;
+ for(let i=0;i<4;i++){const bx=(i-1.5)*12,by=Math.sin(t*.8+i*1.4+seed*.001)*3,wing=Math.sin(t*7.2+i*1.7+seed*.001)*3.2;P();ctx.moveTo(bx-5,by);ctx.quadraticCurveTo(bx-2,by-4-wing,bx,by);ctx.quadraticCurveTo(bx+2,by-4+wing,bx+5,by);ctx.stroke();}
+ ctx.restore();
+}
+function drawStage26WorldLife(z,view,vis){
+ if(!stage26WorldEnabled(z))return;const preview=window.ELDORIA_WORLD_LIFE_PREVIEW,stats=preview.stats,p=state.player,cache=stage26WorldCache(z),seed=stage26WorldSeed(z.id+':distant-world');
+ stats.roadCells=cache.roads.length;const roads=[];
+ for(const cell of cache.roads){if(!vis(cell.x,cell.y))continue;const d=dist(cell.x,cell.y,p.x,p.y);if(d<210||d>1420)continue;roads.push({cell,d});}
+ stats.visibleRoadCells=roads.length;
+ if(roads.length){const chosen=roads[(seed+Math.floor(state.time/24)*7)%roads.length];drawStage26DistantCaravan(chosen.cell,chosen.d,seed,z);stats.distantCaravans++;}
+ const forest=[];
+ for(const tree of cache.trees){const canopyY=tree.y-(tree.s||1)*95;if(!vis(tree.x,canopyY)&&!vis(tree.x,tree.y))continue;const d=dist(tree.x,canopyY,p.x,p.y);if(d<125||d>1580)continue;forest.push({tree,d});}
+ stats.forestTrees=forest.length;
+ if(forest.length){const chosen=forest[(seed+Math.floor(state.time/19)*5)%forest.length];drawStage26BirdFlock(chosen.tree,chosen.d,seed,z);stats.birdFlocks++;stats.birds+=4;}
+}
+function drawStage26WeatherDetails(){
+ if(!stage26WorldEnabled())return;const z=state.zone,preview=window.ELDORIA_WORLD_LIFE_PREVIEW,stats=preview.stats,weather=state.weather&&state.weather.type||'clear',t=state.time;
+ const seed=stage26WorldSeed(z.id+':'+weather),fog=weather==='fog',count=fog?8:weather==='storm'?14:weather==='rain'?16:15;stats.weatherType=weather;ctx.save();
+ for(let i=0;i<count;i++){
+  const speed=weather==='storm'?155:weather==='rain'?105:fog?8:24,x=((i*107+(seed%173)+t*speed)%(W+90))-45;
+  const y=((i*73+(seed%139)+t*(weather==='storm'?205:weather==='rain'?165:fog?3:38))%(H+90))-45,sway=Math.sin(t*.7+i*1.9+seed*.001)*5;
+  ctx.save();ctx.translate(x+sway,y);ctx.rotate(Math.sin(t*.5+i+seed*.001)*.5);
+  if(fog){ctx.globalAlpha=.045+(i%3)*.012;ctx.fillStyle='#d5dde0';P();ctx.ellipse(0,0,20+(i%4)*7,3+(i%2)*2,0,0,TAU);ctx.fill();}
+  else if(weather==='rain'||weather==='storm'){ctx.globalAlpha=weather==='storm'?.28:.2;ctx.strokeStyle=weather==='storm'?'#d5e4ef':'#b9d6e8';ctx.lineWidth=weather==='storm'?1.5:1.1;P();ctx.moveTo(-2,-5);ctx.lineTo(1,5);ctx.stroke();if(i%4===0){ctx.globalAlpha=.12;ctx.strokeStyle='#dce8ee';P();ctx.arc(0,6,2.5,Math.PI,TAU);ctx.stroke();}}
+  else if(z.id==='ash'){ctx.globalAlpha=.4+(i%3)*.08;ctx.strokeStyle=i%2?'#ff9b55':'#d9b38a';ctx.lineWidth=1;P();ctx.moveTo(-2,2);ctx.lineTo(2,-3-(i%3));ctx.stroke();fillC(0,0,.8,'#ffc079');}
+  else if(z.id==='swamp'){ctx.globalAlpha=.25+(i%4)*.06;fillC(0,0,1.2+(i%2)*.6,'#c7dba0');ctx.globalAlpha*=.22;fillC(0,0,4,'#a4c985');}
+  else{ctx.globalAlpha=.28+(i%4)*.05;ctx.fillStyle=i%2?'#bdc98d':'#d6c58e';P();ctx.ellipse(0,0,3.4,1.3,0,0,TAU);ctx.fill();}
+  ctx.restore();stats.weatherMotes++;
+ }
+ ctx.restore();
+}
 function drawHouseSpriteOverlays(h){
   const {x,y,w}=h, hh=h.h, rh=h.roofH||74, base=y+hh;
   if(h.chimney){
@@ -7607,6 +7673,7 @@ function render(){
   const renderStarted=renderStatsOn?performance.now():0, drawImageStart=renderDrawImageCount;
   const z=state.zone, p=state.player; if(!z||!p) return;
   stage25ResetStats(z);
+  stage26ResetStats(z);
   renderMainCtx=mainCtx||ctx;
   // Classic: исходная полноразмерная отрисовка без уменьшенного промежуточного буфера.
   const usePixel=false;
@@ -7622,6 +7689,7 @@ function render(){
   if(z.kind==='world') drawGroundWorld(z,cx,cy); else drawGroundDungeon(z,cx,cy);
   drawGroundLightPools(cx,cy);
   drawParallaxFog(cx,cy);
+  if(z.kind==='world') drawStage26WorldLife(z,view,vis);
   drawZones();
   drawTelegraphs(z);
   if(z.kind==='world') drawQuestMarkers();
@@ -7666,7 +7734,9 @@ function render(){
   drawProjectiles(); drawFX(); drawParticles(); drawTexts();
   ctx.restore();
   drawLighting();
-  drawWeather();  drawDepthAtmosphere();
+  drawWeather();
+  drawStage26WeatherDetails();
+  drawDepthAtmosphere();
   drawStage21DungeonAtmosphere();
   drawArenaOverlay();
   drawFishingUI();
@@ -10211,6 +10281,14 @@ window.ELDORIA_SETTLEMENT_DETAIL_PREVIEW={enabled:new URLSearchParams(location.s
 <script id="eldoria-town-life-preview-loader">
 // Stage 25 is a code-only visual preview; no image assets or network requests are added.
 window.ELDORIA_TOWN_LIFE_PREVIEW={enabled:new URLSearchParams(location.search).get('townLifePreview')==='1',stats:{biome:'main',smokePuffs:0,villagerActions:0,awnings:0,swingingSigns:0,eventParticles:0,birds:0}};
+</script>
+<script id="eldoria-world-life-preview-loader">
+// Stage 26 is a code-only world ambience preview; it adds no assets, NPCs or network requests.
+window.ELDORIA_WORLD_LIFE_PREVIEW={
+ enabled:new URLSearchParams(location.search).get('worldLifePreview')==='1',
+ cache:new WeakMap(),
+ stats:{biome:'main',roadCells:0,visibleRoadCells:0,distantCaravans:0,forestTrees:0,birdFlocks:0,birds:0,weatherMotes:0,weatherType:'clear'}
+};
 </script>
 </body>
 </html>

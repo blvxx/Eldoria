@@ -177,3 +177,10 @@
 - The browser save → backup → reload → continue round-trip also passes (save schema v4).
 - Screenshots are stored in the `eldoria-browser-smoke` GitHub Actions artifact. CI passed for both push and pull-request runs.
 - Owner-side visual review remains pending; preview stays opt-in.
+
+
+## Stage 26 — world-life preview (validation pending)
+- Added deterministic, opt-in Canvas caravans on existing `TILE.PATH` cells, bird flocks around existing tree solids and screen-space weather details for clear, rain, fog and storm.
+- Static tests check the opt-in flag, use of existing road/tree data, absence of gameplay collection mutations and the render hook positions.
+- Chromium smoke coverage exercises all three biomes and all four weather modes while snapshotting NPCs, world collection sizes, tiles and player motion. Screenshots are saved as `world-life-main.png`, `world-life-swamp.png` and `world-life-ash.png`.
+- Workflow validation and owner-side visual review remain pending; preview stays opt-in.
