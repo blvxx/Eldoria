@@ -54,3 +54,12 @@ The opt-in preview is a development build, not a finished visual review. Confirm
 - The player preview is opt-in through `?characterSpritePreview=1`; the normal game continues to draw the procedural player.
 - The source pack has one fixed outfit. No race, hair, armor, helmet, weapon or shield modular layers were supplied, so these overlays are not available in the preview.
 - No World_Textures assets, maps, collision data, combat calculations or save fields are changed.
+
+
+## Stage 28 — modular player appearance
+
+- The creator and live renderer now resolve race/body, hair, armor, helmet, cape, accessory, weapon and shield as separate logical appearance layers.
+- Current rendering is procedural Canvas composition; no new, unverified character art pack was added in this stage.
+- The independent image-layer contract is documented in assets/sprites/character-layers/README.md. Future art should be supplied as matching per-direction/per-action layers with identical frame geometry and origins.
+- Appearance is persisted in v4 player snapshots; save normalization provides defaults for earlier snapshots that do not contain it.
+- Cosmetic layer choices do not change item statistics or game balance. Existing assets/textures/** remain untouched.

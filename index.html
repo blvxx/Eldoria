@@ -419,6 +419,15 @@ body,button,input,select,textarea{font-family:var(--eld-font)!important}
           <div class="ap-field"><label>Тон кожи</label><div class="ap-options" id="skinOptions"></div></div>
           <div class="ap-field"><label>Особенность</label><div class="ap-options" id="featureOptions"></div></div><div class="ap-field"><label>Ведущая рука</label><div class="ap-options" id="handOptions"></div></div><div class="ap-field"><label>Оружие в ведущей руке</label><div class="ap-options" id="weaponOptions"></div></div>
         </div>
+        <div class="ap-title" style="margin-top:12px">III. Модульные слои внешности</div>
+        <div class="ap-controls" aria-label="Косметические слои персонажа">
+          <div class="ap-field"><label>Броня / одежда</label><div class="ap-options" id="armorLayerOptions"></div></div>
+          <div class="ap-field"><label>Головной убор</label><div class="ap-options" id="helmetLayerOptions"></div></div>
+          <div class="ap-field"><label>Плащ</label><div class="ap-options" id="capeLayerOptions"></div></div>
+          <div class="ap-field"><label>Щит</label><div class="ap-options" id="shieldLayerOptions"></div></div>
+          <div class="ap-field"><label>Аксессуар</label><div class="ap-options" id="accessoryLayerOptions"></div></div>
+        </div>
+        <div class="ap-note">Слои меняют только внешний вид. Статы, ограничения и свойства определяются настоящими предметами экипировки.</div>
       </div>
       <div class="ap-col"><div class="ap-title">Предпросмотр героя</div><canvas id="appearancePreview" width="360" height="348"></canvas>
         <div class="ap-note" id="appearanceSummary">Внешность можно изменить до начала приключения. Экипировка будет отображаться поверх выбранного образа.</div>
@@ -2341,12 +2350,14 @@ function drawHumanoid(x,y,o){
   if(!o.noShadow) shadow(x,y+1,12*s,4.5*s);
   if(o.cape){
     const wave=Math.sin((o.idle||0)*2.4)*2.2*s+Math.sin(t*0.7)*Math.abs(sw)*0.12;
-    const cg=ctx.createLinearGradient(x-9*s,by-28*s,x+10*s,y);
+    const capeBottomY=o.capeLength==='short'?by-10*s:o.capeLength==='long'?by+9*s:y+1*s;
+    const capeSideY=o.capeLength==='short'?by-13*s:o.capeLength==='long'?by+2*s:by-4*s;
+    const cg=ctx.createLinearGradient(x-9*s,by-28*s,x+10*s,capeBottomY);
     cg.addColorStop(0,C(shade(o.cape,0.12))); cg.addColorStop(.55,C(o.cape)); cg.addColorStop(1,C(shade(o.cape,-0.36)));
-    ctx.fillStyle=cg; P(); ctx.moveTo(x-7*s,by-28*s); ctx.quadraticCurveTo(x-13*s,by-18*s,x+(-10-f*4)*s-f*Math.abs(sw)*0.3,by-4*s);
-    ctx.quadraticCurveTo(x+wave,y+1*s,x+(10-f*4)*s-f*Math.abs(sw)*0.5,by-4*s); ctx.quadraticCurveTo(x+8*s,by-18*s,x+7*s,by-28*s); ctx.closePath(); ctx.fill();
-    ctx.strokeStyle=C(shade(o.cape,-0.42)); ctx.lineWidth=.9*s; P(); ctx.moveTo(x-5*s,by-24*s); ctx.quadraticCurveTo(x-2*s,by-12*s,x-7*s,by-3*s); ctx.stroke();
-    ctx.strokeStyle='rgba(255,235,190,.22)'; ctx.lineWidth=.8*s; P(); ctx.moveTo(x+3*s,by-25*s); ctx.quadraticCurveTo(x+1*s,by-12*s,x+5*s,by-5*s); ctx.stroke();
+    ctx.fillStyle=cg; P(); ctx.moveTo(x-7*s,by-28*s); ctx.quadraticCurveTo(x-13*s,by-18*s,x+(-10-f*4)*s-f*Math.abs(sw)*0.3,capeSideY);
+    ctx.quadraticCurveTo(x+wave,capeBottomY,x+(10-f*4)*s-f*Math.abs(sw)*0.5,capeSideY); ctx.quadraticCurveTo(x+8*s,by-18*s,x+7*s,by-28*s); ctx.closePath(); ctx.fill();
+    ctx.strokeStyle=C(shade(o.cape,-0.42)); ctx.lineWidth=.9*s; P(); ctx.moveTo(x-5*s,by-24*s); ctx.quadraticCurveTo(x-2*s,by-12*s,x-7*s,capeBottomY-2*s); ctx.stroke();
+    ctx.strokeStyle='rgba(255,235,190,.22)'; ctx.lineWidth=.8*s; P(); ctx.moveTo(x+3*s,by-25*s); ctx.quadraticCurveTo(x+1*s,by-12*s,x+5*s,capeBottomY-4*s); ctx.stroke();
   }
   const armCol=o.arm||body, weaponFacing=f*(o.handedness==='left'?-1:1), shieldFacing=-weaponFacing;
   // Правая рука с оружием — за телом.
@@ -2427,6 +2438,15 @@ function drawHumanoid(x,y,o){
   if(o.head==='hood'){ fillC(hx-f*1*s,hy,10*s,o.headCol); fillC(hx+f*1.5*s,hy+0.8*s,6.8*s,skin); }
   else fillC(hx,hy,8*s,skin);
   if(o.ears){ ctx.fillStyle=C(skin); P(); ctx.moveTo(hx-5*s,hy-1*s); ctx.lineTo(hx-16*s,hy-7*s); ctx.lineTo(hx-6*s,hy+3*s); ctx.fill(); P(); ctx.moveTo(hx+5*s,hy-1*s); ctx.lineTo(hx+16*s,hy-7*s); ctx.lineTo(hx+6*s,hy+3*s); ctx.fill(); }
+  if(o.horns){
+    ctx.fillStyle=C(o.hornColor||shade(skin,-0.28)); P(); ctx.moveTo(hx-5*s,hy-5*s); ctx.quadraticCurveTo(hx-12*s,hy-15*s,hx-14*s,hy-17*s); ctx.quadraticCurveTo(hx-14*s,hy-7*s,hx-3*s,hy+1*s); ctx.closePath(); ctx.fill();
+    P(); ctx.moveTo(hx+5*s,hy-5*s); ctx.quadraticCurveTo(hx+12*s,hy-15*s,hx+14*s,hy-17*s); ctx.quadraticCurveTo(hx+14*s,hy-7*s,hx+3*s,hy+1*s); ctx.closePath(); ctx.fill();
+  }
+  if(o.featherCrest){
+    ctx.strokeStyle=C(o.featherCrest);ctx.lineWidth=1.6*s;ctx.lineCap='round';
+    for(let i=0;i<3;i++){P();ctx.moveTo(hx+(i-1)*2*s,hy-7*s);ctx.quadraticCurveTo(hx+(i-1)*4*s,hy-15*s,hx+(i-1)*5*s,hy-18*s);ctx.stroke();}
+  }
+  if(o.sporeMark){fillC(hx-10*s,hy-8*s,1.1*s,o.sporeColor||'#b58ac7');fillC(hx+10*s,hy-7*s,1.3*s,o.sporeColor||'#b58ac7');fillC(hx+11*s,hy+6*s,.8*s,o.sporeColor||'#b58ac7');}
   // Волосы / головной убор (верх)
   const hairTop=col=>{ ctx.fillStyle=C(col); if(o.hairStyle==='long'){fillRR(hx-8*s,hy-1*s,4*s,17*s,2*s,col);fillRR(hx+4*s,hy-1*s,4*s,17*s,2*s,shade(col,-0.12));} P(); ctx.arc(hx,hy-0.5*s,8.4*s,Math.PI*1.02,Math.PI*1.98); ctx.closePath(); ctx.fill(); ctx.beginPath(); ctx.arc(hx-f*3*s,hy,6*s,Math.PI*0.6,Math.PI*1.5); ctx.fill(); if(o.hairStyle==='mohawk'){ctx.fillStyle=C(col);P();ctx.moveTo(hx-2*s,hy-6*s);ctx.lineTo(hx-1*s,hy-14*s);ctx.lineTo(hx+2*s,hy-17*s);ctx.lineTo(hx+3*s,hy-6*s);ctx.fill();} };
   switch(o.head){
@@ -2456,6 +2476,10 @@ function drawHumanoid(x,y,o){
       ctx.fillStyle=C(o.headCol); P(); ctx.arc(hx,hy-1.5*s,8.6*s,Math.PI,0); ctx.closePath(); ctx.fill(); fillE(hx+f*4*s,hy-2*s,7*s,1.8*s,shade(o.headCol,-0.2)); break;
     case 'skull': break;
     default: if(o.hair) hairTop(o.hair);
+  }
+  if(o.circlet&&(!o.head||o.head==='')){
+    ctx.strokeStyle=C(o.trim||'#d4af37');ctx.lineWidth=1.7*s;P();ctx.arc(hx,hy-1*s,8.8*s,Math.PI*1.08,Math.PI*1.92);ctx.stroke();
+    fillC(hx,hy-9.5*s,1.45*s,'#7fd8ff');fillC(hx,hy-9.5*s,.65*s,'#eaf7ff');
   }
   // Дополнительные детали лица редактора внешности.
   if(o.freckles){ctx.fillStyle='rgba(115,65,38,.75)';for(let i=0;i<5;i++){fillC(hx+f*(1+i%3*2)*s,hy+2*s+(i%2)*2*s,.65*s,'rgba(115,65,38,.75)');}}
@@ -4736,7 +4760,7 @@ function normalizeMastery(p){
 }
 
 const xpFor = l=>Math.round(80*Math.pow(l,1.6)+20);
-const PERSIST = ['name','class','level','xp','xpNext','hp','mana','gold','statPoints','skillPoints','skills','statAlloc','inventory','equipment','quests','bounties','cleared',
+const PERSIST = ['name','class','appearance','level','xp','xpNext','hp','mana','gold','statPoints','skillPoints','skills','statAlloc','inventory','equipment','quests','bounties','cleared',
   'kills','deaths','playTime','hotbar','subclass','pets','pet','stash','rep','achievements','bestiary','stats','tutorial','heroId','worldSeed','worldDiscoveries','mapId','villages','camps','outposts','visited','fishing','masteryPoints','masteryRanks','essenceInventory','essenceLoadout','essenceDust','essenceDryStreak','essenceRngState','essenceSeq','essenceCodex','essenceHunter','essenceCosmetics'];
 const newHeroId = ()=>Date.now().toString(36)+random().toString(36).slice(2,8);
 // Обучение: шаги проходятся по порядку
@@ -4775,8 +4799,95 @@ const RACES={
 const APPEARANCE_HAIRSTYLES=[['short','Короткая'],['long','Длинная'],['mohawk','Ирокез']];
 const APPEARANCE_COLORS=['#30251f','#6d4c41','#b45f3c','#d6b36a','#d9dce2','#27364d','#704b83','#4b7c55'];
 const APPEARANCE_SKINS=['#f1c27d','#e0ac69','#b98567','#8f624e','#a6a6a0','#9b91b8','#8fb36a','#9fc7c7'];
-function defaultAppearance(race='human'){const r=RACES[race]||RACES.human;return {race,hairStyle:'short',hairColor:r.hair,skinColor:r.skin,feature:'none',handedness:'right',weaponStyle:'class'};}
-function appearanceLook(base,appearance){const a=appearance||defaultAppearance(),r=RACES[a.race]||RACES.human;const L=Object.assign({},base);L.skin=a.skinColor||r.skin;L.hair=a.hairColor||r.hair;L.hairStyle=a.hairStyle||'short';L.ears=!!r.ears;if(a.hairStyle==='long')L.cape=L.cape||r.trim;if(a.hairStyle==='mohawk')L.plume=r.trim;if(a.feature==='scar')L.scar=true;if(a.feature==='freckles')L.freckles=true;if(a.handedness)L.handedness=a.handedness;if(a.weaponStyle&&a.weaponStyle!=='class')L.weapon=a.weaponStyle;return L;}
+const APPEARANCE_LAYER_DEFAULTS=Object.freeze({armor:'class',helmet:'class',cape:'class',shield:'class',accessory:'none'});
+const APPEARANCE_LAYER_CHOICES=Object.freeze({
+  armor:[['class','По экипировке'],['cloth','Ткань'],['leather','Кожа'],['plate','Латы'],['arcane','Мантия']],
+  helmet:[['class','По экипировке'],['none','Без шлема'],['hood','Капюшон'],['helm','Шлем'],['hat','Шляпа'],['mask','Маска']],
+  cape:[['class','По расе/классу'],['none','Без плаща'],['short','Короткий'],['long','Длинный']],
+  shield:[['class','По классу'],['none','Без щита'],['wood','Деревянный'],['steel','Стальной'],['arcane','Мистический']],
+  accessory:[['none','Нет'],['circlet','Диадема'],['crown','Корона'],['beard','Борода']]
+});
+const APPEARANCE_WEAPON_STYLES=['class','sword','katana','dagger','staff','mace','hammer','club','axe','spear','scythe'];
+const CHARACTER_APPEARANCE_LAYER_ORDER=Object.freeze(['body','armor','cape','hair','helmet','accessory','weapon','shield']);
+function defaultAppearanceLayers(){return Object.assign({},APPEARANCE_LAYER_DEFAULTS);}
+function normalizeAppearanceLayers(input){
+  const source=input&&typeof input==='object'&&!Array.isArray(input)?input:{};
+  const out={};
+  for(const [slot,fallback] of Object.entries(APPEARANCE_LAYER_DEFAULTS)){
+    const value=source[slot];
+    out[slot]=APPEARANCE_LAYER_CHOICES[slot].some(([id])=>id===value)?value:fallback;
+  }
+  return out;
+}
+function defaultAppearance(race='human'){
+  const r=RACES[race]||RACES.human;
+  return {race,hairStyle:'short',hairColor:r.hair,skinColor:r.skin,feature:'none',handedness:'right',weaponStyle:'class',layers:defaultAppearanceLayers()};
+}
+function normalizeAppearance(input,fallbackRace='human'){
+  const source=input&&typeof input==='object'&&!Array.isArray(input)?input:{};
+  const safeRace=Object.prototype.hasOwnProperty.call(RACES,source.race)?source.race:(Object.prototype.hasOwnProperty.call(RACES,fallbackRace)?fallbackRace:'human');
+  const base=defaultAppearance(safeRace);
+  const color=(value,fallback)=>typeof value==='string'&&/^#[0-9a-f]{6}$/i.test(value)?value:fallback;
+  return {
+    race:safeRace,
+    hairStyle:APPEARANCE_HAIRSTYLES.some(([id])=>id===source.hairStyle)?source.hairStyle:base.hairStyle,
+    hairColor:color(source.hairColor,base.hairColor),
+    skinColor:color(source.skinColor,base.skinColor),
+    feature:['none','scar','freckles'].includes(source.feature)?source.feature:'none',
+    handedness:['left','right'].includes(source.handedness)?source.handedness:'right',
+    weaponStyle:APPEARANCE_WEAPON_STYLES.includes(source.weaponStyle)?source.weaponStyle:'class',
+    layers:normalizeAppearanceLayers(source.layers)
+  };
+}
+function resolveCharacterLayers(base,appearance){
+  const a=normalizeAppearance(appearance,appearance&&appearance.race||'human');
+  const r=RACES[a.race]||RACES.human,L=Object.assign({},base),stack=[];
+  const apply=(slot,values)=>{Object.assign(L,values);stack.push({slot,source:'procedural',values:Object.assign({},values)});};
+  apply('body',{
+    skin:a.skinColor||r.skin,ears:!!r.ears,raceId:a.race,raceTrim:r.trim,
+    tusks:a.race==='goblin'||!!base.tusks,
+    horns:a.race==='dragonkin'||!!base.horns,hornColor:r.trim,
+    glowEyes:a.race==='noctari'?'#b99cff':(base.glowEyes||null),
+    sporeMark:a.race==='mycelid',sporeColor:r.trim,
+    featherCrest:a.race==='skyran'?r.trim:null
+  });
+  const armorStyles={
+    cloth:{body:'#66758a',legs:'#3d4b5e',arm:'#8491a2',belt:'#795b3b',trim:'#d8c18d',robe:true},
+    leather:{body:'#714d36',legs:'#3b2b24',arm:'#8a6749',belt:'#3a2a22',trim:'#c18b53',robe:false},
+    plate:{body:'#7e8d9a',legs:'#455261',arm:'#a4b2bf',belt:'#424955',trim:'#e2c36f',robe:false},
+    arcane:{body:'#51436f',legs:'#2f2949',arm:'#7562a4',belt:'#342b47',trim:'#c3a0ef',glow:'#b891ff',robe:true}
+  };
+  apply('armor',armorStyles[a.layers.armor]||{});
+  const capeStyles={none:{cape:null,capeLength:null},short:{cape:r.trim,capeLength:'short'},long:{cape:r.trim,capeLength:'long'}};
+  apply('cape',capeStyles[a.layers.cape]||{});
+  const hair={hair:a.hairColor||r.hair,hairStyle:a.hairStyle||'short'};
+  if(a.hairStyle==='long'&&a.layers.cape==='class')hair.cape=L.cape||r.trim;
+  if(a.hairStyle==='mohawk')hair.plume=r.trim;
+  if(a.feature==='scar')hair.scar=true;
+  if(a.feature==='freckles')hair.freckles=true;
+  if(a.handedness)hair.handedness=a.handedness;
+  apply('hair',hair);
+  const helmetStyles={
+    none:{head:'',headCol:null,plume:null,customHelmet:true},
+    hood:{head:'hood',headCol:r.trim,plume:null,customHelmet:true},
+    helm:{head:'helm',headCol:'#9eabb5',plume:r.trim,customHelmet:true},
+    hat:{head:'hat',headCol:'#4d3e64',customHelmet:true},
+    mask:{head:'mask',headCol:'#8d79ad',customHelmet:true}
+  };
+  apply('helmet',helmetStyles[a.layers.helmet]||{});
+  const accessoryStyles={
+    none:{beard:null,crown:false,circlet:false},
+    circlet:{circlet:true,crown:false,beard:null},
+    crown:{crown:true,circlet:false,beard:null},
+    beard:{beard:a.hairColor||r.hair,crown:false,circlet:false}
+  };
+  apply('accessory',accessoryStyles[a.layers.accessory]||{});
+  if(a.weaponStyle!=='class')apply('weapon',{weapon:a.weaponStyle});
+  const shieldStyles={none:{shield:null},wood:{shield:'#946c43'},steel:{shield:'#8f9da8'},arcane:{shield:'#8a6ac0'}};
+  apply('shield',shieldStyles[a.layers.shield]||{});
+  return {look:L,stack,order:CHARACTER_APPEARANCE_LAYER_ORDER.slice()};
+}
+function appearanceLook(base,appearance){return resolveCharacterLayers(base,appearance).look;}
 function newPlayer(name,cls){
   const heroId=newHeroId();
   const p={name,class:cls,appearance:defaultAppearance(state.selectedRace||'human'),level:1,xp:0,xpNext:xpFor(1),hp:1,mana:1,maxHp:0,maxMana:0,gold:60,statPoints:0,skillPoints:1,skills:{},
@@ -7132,9 +7243,19 @@ function drawQuestMarkers(){
 // Stage 27 — opt-in four-direction Adventurer sprite adapter. Does not change player/game state.
 const ADVENTURER_SPRITE_DIRECTIONS = Object.freeze({down:0,left:1,right:2,up:3});
 const ADVENTURER_SPRITE_ACTIONS = Object.freeze({idle:0,run:1,attack1:2,attack2:3});
+function adventurerAtlasSupportsAppearance(p){
+  if(!p)return false;
+  const a=p.appearance?normalizeAppearance(p.appearance,p.appearance.race||'human'):defaultAppearance('human');
+  if(p.class&&p.class!=='traveler')return false;
+  if(a.race!=='human'||a.hairStyle!=='short'||a.hairColor!==RACES.human.hair||a.skinColor!==RACES.human.skin||a.feature!=='none'||a.weaponStyle!=='class')return false;
+  if(Object.entries(APPEARANCE_LAYER_DEFAULTS).some(([slot,value])=>a.layers[slot]!==value))return false;
+  const equipment=p.equipment||{};
+  return !equipment.armor&&!equipment.helmet&&!equipment.boots&&!equipment.accessory;
+}
 function drawAdventurerModularPlayer(p,now){
   const preview=window.ELDORIA_CHARACTER_SPRITE_PREVIEW;
   if(!preview||!preview.enabled||!p) return false;
+  if(!adventurerAtlasSupportsAppearance(p)){preview.stats.fallbackCalls++;return false;}
   const atlas=preview.atlas;
   if(!preview.ready||!atlas||!atlas.complete||atlas.naturalWidth!==384||atlas.naturalHeight!==640){
     preview.stats.fallbackCalls++;
@@ -7186,7 +7307,7 @@ function drawPlayer(){
     fillRR(p.x-10,p.y-30,20,30,8,'#7f8c8d'); ctx.fillStyle='#566573'; ctx.fillRect(p.x-1.5,p.y-26,3,14); ctx.fillRect(p.x-6,p.y-22,12,3);
     return;
   }
-  const L=appearanceLook(playerLook(p.class,p.equipment),p.appearance), now=state.time; if(!p.equipment.helmet){L.head='';L.headCol=null;L.plume=null;}
+  const L=appearanceLook(playerLook(p.class,p.equipment),p.appearance), now=state.time; if(!p.equipment.helmet&&!L.customHelmet){L.head='';L.headCol=null;L.plume=null;}
   const cosmeticAura=p.essenceCosmetics&&p.essenceCosmetics.aura;
   if(cosmeticAura){ const col=cosmeticAura==='aura_ancient'?'rgba(246,205,97,':'rgba(190,120,255,'; ctx.save(); ctx.globalAlpha=0.16+Math.sin(now*2.4)*0.045; const gr=ctx.createRadialGradient(p.x,p.y-18,8,p.x,p.y-18,46); gr.addColorStop(0,col+'0.02)'); gr.addColorStop(1,col+'0)'); ctx.fillStyle=gr; ctx.beginPath(); ctx.ellipse(p.x,p.y-18,46,54,0,0,TAU); ctx.fill(); ctx.restore(); }
   if(buffOn('fortress')){ ctx.strokeStyle=`rgba(241,196,15,${0.45+Math.sin(now*6)*0.15})`; ctx.lineWidth=3; P(); ctx.arc(p.x,p.y-20,30,0,TAU); ctx.stroke(); }
@@ -9213,6 +9334,7 @@ function prepareSaveData(input){
   p.kills=finiteSaveNum(p.kills,0,0,1e9,true); p.deaths=finiteSaveNum(p.deaths,0,0,1e9,true);
   p.playTime=finiteSaveNum(p.playTime,0,0,1e12,false); p.rep=finiteSaveNum(p.rep,0,0,1e9,true);
   p.tutorial=finiteSaveNum(p.tutorial,TUTORIAL.length,0,TUTORIAL.length,true);
+  p.appearance=normalizeAppearance(p.appearance,p.appearance&&p.appearance.race||'human');
   normalizeEssenceProgress(p);
   normalizeEssenceCodex(p); normalizeEssenceHunter(p);
   p.statAlloc=isPlainObject(p.statAlloc)?p.statAlloc:{};
@@ -9449,14 +9571,14 @@ function showGame(){
 }
 function initAppearanceEditor(){
   const raceGrid=$('raceGrid'),preview=$('appearancePreview'),pctx=preview.getContext('2d');
-  const draft=state.creatorAppearance||defaultAppearance(state.selectedRace||'human');state.creatorAppearance=draft;state.selectedRace=draft.race;
+  const draft=normalizeAppearance(state.creatorAppearance||defaultAppearance(state.selectedRace||'human'),state.selectedRace||'human');state.creatorAppearance=draft;state.selectedRace=draft.race;
   const render=()=>{
     const race=RACES[draft.race]||RACES.human;$('raceDescription').textContent=race.desc;
     const cls=CLASSES.traveler||CLASSES.warrior,b=cls.base;
     $('raceDetails').innerHTML=`<b>${esc(race.name)} — особенности:</b> ${esc(race.desc)}<br><b>Внешние признаки:</b> ${race.ears?'заострённые уши,':'обычные уши,'} кожа ${esc(race.skin)}, волосы ${esc(race.hair)}.<br><b>Расовые характеристики:</b> в текущей версии раса задаёт внешние особенности; отдельные числовые боевые бонусы для рас пока не прописаны.<br><b>Стартовые параметры Путника:</b> HP ${b.maxHp} · Мана ${b.maxMana} · ATK ${b.atk} · DEF ${b.def} · Маг. ATK ${b.magAtk} · Маг. DEF ${b.magDef} · Скорость ${b.speed}.`;
     $('appearanceSummary').textContent=`${race.name} · ${APPEARANCE_HAIRSTYLES.find(x=>x[0]===draft.hairStyle)?.[1]||'Короткая'} причёска · ${draft.feature==='scar'?'шрам':draft.feature==='freckles'?'веснушки':'без особенностей'}`;
     pctx.clearRect(0,0,360,348);const gr=pctx.createRadialGradient(180,230,15,180,210,175);gr.addColorStop(0,'#536176');gr.addColorStop(1,'#182337');pctx.fillStyle=gr;pctx.fillRect(0,0,360,348); if(!ctx)return;
-    pctx.save();pctx.translate(0,4);const old=ctx;ctx=pctx;const base=appearanceLook(CLASSES.traveler.look,draft);base.head='';base.headCol=null;base.scale=2.25;base.face=1;base.idle=performance.now()/500;drawHumanoid(180,302,base);ctx=old;pctx.restore();
+    pctx.save();pctx.translate(0,4);const old=ctx;ctx=pctx;const base=appearanceLook(CLASSES.traveler.look,draft);if(draft.layers.helmet==='class'){base.head='';base.headCol=null;base.plume=null;}base.scale=2.25;base.face=1;base.idle=performance.now()/500;drawHumanoid(180,302,base);ctx=old;pctx.restore();
   };
   Object.entries(RACES).forEach(([id,r])=>{
     let b=raceGrid.querySelector(`[data-race="${id}"]`);
@@ -9471,6 +9593,20 @@ function initAppearanceEditor(){
   [['none','Нет'],['scar','Шрам'],['freckles','Веснушки']].forEach(([id,label])=>addChoice($('featureOptions'),label,id===draft.feature,()=>draft.feature=id));
   [['right','Правша'],['left','Левша']].forEach(([id,label])=>addChoice($('handOptions'),label,(draft.handedness||'right')===id,()=>draft.handedness=id));
   [['class','По классу'],['sword','Меч'],['katana','Катана'],['dagger','Кинжал'],['staff','Посох'],['mace','Булава'],['hammer','Молот'],['club','Дубина'],['axe','Топор'],['spear','Копьё'],['scythe','Коса']].forEach(([id,label])=>addChoice($('weaponOptions'),label,(draft.weaponStyle||'class')===id,()=>draft.weaponStyle=id));
+  const addLayerChoices=(slot,rootId)=>{
+    const root=$(rootId);
+    APPEARANCE_LAYER_CHOICES[slot].forEach(([id,label])=>{
+      const b=document.createElement('button');b.type='button';b.className='ap-choice'+(draft.layers[slot]===id?' active':'');
+      b.textContent=label;b.dataset.appearanceLayer=slot;b.dataset.value=id;
+      b.onclick=()=>{draft.layers[slot]=id;state.creatorAppearance=draft;root.querySelectorAll('button').forEach(x=>x.classList.toggle('active',x===b));render();};
+      root.appendChild(b);
+    });
+  };
+  addLayerChoices('armor','armorLayerOptions');
+  addLayerChoices('helmet','helmetLayerOptions');
+  addLayerChoices('cape','capeLayerOptions');
+  addLayerChoices('shield','shieldLayerOptions');
+  addLayerChoices('accessory','accessoryLayerOptions');
 
   state.renderAppearancePreview=render;render();
 }

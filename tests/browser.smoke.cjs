@@ -56,6 +56,20 @@ const {chromium}=require('playwright');
    await race.click();
    if(!await race.evaluate(el=>el.classList.contains('active')))throw new Error('Race selection did not activate: '+id);
   }
+  const layerSelections=[
+   {slot:'armor',root:'armorLayerOptions',value:'plate'},
+   {slot:'helmet',root:'helmetLayerOptions',value:'helm'},
+   {slot:'cape',root:'capeLayerOptions',value:'long'},
+   {slot:'shield',root:'shieldLayerOptions',value:'arcane'},
+   {slot:'accessory',root:'accessoryLayerOptions',value:'circlet'}
+  ];
+  for(const item of layerSelections){
+   const option=debug.locator('#'+item.root+' [data-appearance-layer="'+item.slot+'"][data-value="'+item.value+'"]');
+   await option.click();
+   if(!await option.evaluate(el=>el.classList.contains('active')))throw new Error('Appearance layer did not activate: '+item.slot+'/'+item.value);
+  }
+  const creatorLayers=await debug.evaluate(()=>JSON.parse(JSON.stringify(state.creatorAppearance.layers)));
+  for(const item of layerSelections)if(creatorLayers[item.slot]!==item.value)throw new Error('Appearance draft did not retain '+item.slot+': '+JSON.stringify(creatorLayers));
   await debug.locator('#playerName').fill('Tester');
   if(await debug.locator('#startBtn').isDisabled())throw new Error('Start game remained disabled after entering name and selecting a race');
   const report=await debug.evaluate(()=>window.EldoriaDev.report());
@@ -72,6 +86,27 @@ const {chromium}=require('playwright');
   if(!await debug.locator('#eld-dev-console .eld-dev-inspector').isVisible())throw new Error('Inspector output is not visible');
   if(debugErrors.length)throw new Error(debugErrors.join('\n'));
 
+  await debug.locator('#startBtn').click();
+  await debug.locator('#game').waitFor({state:'visible',timeout:5000});
+  const appearanceRoundTrip=await debug.evaluate(()=>{
+   const snapshot=makeSaveSnapshot(),normalized=prepareSaveData(snapshot),legacy=JSON.parse(JSON.stringify(snapshot));
+   delete legacy.player.appearance;
+   const migrated=prepareSaveData(legacy);
+   return {
+    persistent:PERSIST.includes('appearance'),
+    live:JSON.parse(JSON.stringify(state.player.appearance.layers)),
+    saved:snapshot.player.appearance&&snapshot.player.appearance.layers,
+    normalized:normalized.player.appearance.layers,
+    legacy:migrated.player.appearance
+   };
+  });
+  if(!appearanceRoundTrip.persistent)throw new Error('Appearance is missing from PERSIST');
+  for(const item of layerSelections){
+   if(!appearanceRoundTrip.live||appearanceRoundTrip.live[item.slot]!==item.value)throw new Error('Started hero lost appearance layer '+item.slot+': '+JSON.stringify(appearanceRoundTrip));
+   if(!appearanceRoundTrip.saved||appearanceRoundTrip.saved[item.slot]!==item.value)throw new Error('Save snapshot lost appearance layer '+item.slot+': '+JSON.stringify(appearanceRoundTrip));
+   if(!appearanceRoundTrip.normalized||appearanceRoundTrip.normalized[item.slot]!==item.value)throw new Error('Save normalization lost appearance layer '+item.slot+': '+JSON.stringify(appearanceRoundTrip));
+  }
+  if(!appearanceRoundTrip.legacy||appearanceRoundTrip.legacy.race!=='human'||!appearanceRoundTrip.legacy.layers)throw new Error('Legacy v4 save did not receive safe appearance defaults: '+JSON.stringify(appearanceRoundTrip.legacy));
   const spritePage=await browser.newPage(),spriteErrors=[];
   spritePage.on('pageerror',e=>spriteErrors.push(e.message));
   spritePage.on('console',m=>{if(m.type()==='error')spriteErrors.push(m.text())});
