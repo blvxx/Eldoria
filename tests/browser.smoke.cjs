@@ -5,7 +5,9 @@ const {chromium}=require('playwright');
   const page=await browser.newPage(),errors=[];
   const defaultTreeAssetRequests=[],defaultBiomeAssetRequests=[],defaultDungeonAssetRequests=[],defaultDungeonPropsAssetRequests=[],defaultDungeonArcaneAssetRequests=[],defaultDungeonTreasureAssetRequests=[];
   const defaultPixelCrawlerAssetRequests=[];
+  const defaultAdventurerAssetRequests=[];
   page.on('request',req=>{
+   if(req.url().includes('/assets/sprites/adventurer-modular/'))defaultAdventurerAssetRequests.push(req.url());
    if(req.url().includes('/assets/sprites/pixel-crawler/'))defaultPixelCrawlerAssetRequests.push(req.url());
    if(req.url().includes('/assets/textures/tree-preview/'))defaultTreeAssetRequests.push(req.url());
    if(req.url().includes('/assets/textures/biome-preview/'))defaultBiomeAssetRequests.push(req.url());
@@ -30,6 +32,7 @@ const {chromium}=require('playwright');
   if(defaultDungeonArcaneAssetRequests.length)throw new Error('Arcane dungeon props preview assets were requested without ?dungeonArcanePreview=1');
   if(defaultDungeonTreasureAssetRequests.length)throw new Error('Dungeon treasure/portal preview assets were requested without ?dungeonTreasurePreview=1');
   if(defaultPixelCrawlerAssetRequests.length)throw new Error('Pixel Crawler NPC atlases were requested without ?pixelCrawlerNpcPreview=1');
+  if(defaultAdventurerAssetRequests.length)throw new Error('Adventurer character atlas was requested without ?characterSpritePreview=1');
   await page.waitForFunction(()=>window.__eldoriaWorldSprites&&window.__eldoriaWorldSprites.bonfireLoaded&&window.__eldoriaWorldSprites.oakLoaded&&window.__eldoriaWorldSprites.pineLoaded&&window.__eldoriaWorldSprites.bushLoaded&&window.__eldoriaWorldSprites.rockLoaded&&window.__eldoriaWorldSprites.flowerLoaded&&window.__eldoriaWorldSprites.housesLoaded&&window.__eldoriaWorldSprites.towerLoaded,null,{timeout:5000});
   const worldSpriteInfo=await page.evaluate(()=>({loaded:window.__eldoriaWorldSprites.bonfireLoaded,frame:window.__eldoriaWorldSprites.bonfireFrame,oakLoaded:window.__eldoriaWorldSprites.oakLoaded,pineLoaded:window.__eldoriaWorldSprites.pineLoaded,bushLoaded:window.__eldoriaWorldSprites.bushLoaded,rockLoaded:window.__eldoriaWorldSprites.rockLoaded,flowerLoaded:window.__eldoriaWorldSprites.flowerLoaded,housesLoaded:window.__eldoriaWorldSprites.housesLoaded,towerLoaded:window.__eldoriaWorldSprites.towerLoaded}));
   if(!worldSpriteInfo.loaded)throw new Error('Bonfire world sprite did not load');
@@ -688,6 +691,47 @@ const {chromium}=require('playwright');
   }
   if(pixelCrawlerErrors.length)throw new Error(pixelCrawlerErrors.join('\\n'));
   await pixelCrawlerPage.close();
+
+  // Stage 27 — validate the opt-in four-direction player sprite adapter.
+  const characterSpritePage=await browser.newPage(),characterSpriteErrors=[];
+  characterSpritePage.on('pageerror',e=>characterSpriteErrors.push(e.message));
+  characterSpritePage.on('console',m=>{if(m.type()==='error')characterSpriteErrors.push(m.text())});
+  const characterSpriteResponse=await characterSpritePage.goto('http://127.0.0.1:4173/?characterSpritePreview=1',{waitUntil:'domcontentloaded'});
+  if(!characterSpriteResponse||!characterSpriteResponse.ok())throw new Error('Character sprite preview URL failed to load');
+  await characterSpritePage.waitForFunction(()=>window.ELDORIA_CHARACTER_SPRITE_PREVIEW&&window.ELDORIA_CHARACTER_SPRITE_PREVIEW.ready,null,{timeout:5000});
+  const characterAtlas=await characterSpritePage.evaluate(()=>{
+   const p=window.ELDORIA_CHARACTER_SPRITE_PREVIEW;
+   return {enabled:p.enabled,ready:p.ready,size:[p.atlas.naturalWidth,p.atlas.naturalHeight],errors:p.errors};
+  });
+  if(!characterAtlas.enabled||!characterAtlas.ready||characterAtlas.size[0]!==384||characterAtlas.size[1]!==640)throw new Error('Adventurer atlas did not load at expected dimensions: '+JSON.stringify(characterAtlas));
+  await characterSpritePage.locator('#playerName').fill('Stage27 QA');
+  await characterSpritePage.locator('#startBtn').click();
+  await characterSpritePage.locator('#game').waitFor({state:'visible',timeout:5000});
+  await characterSpritePage.waitForTimeout(500);
+  if(await characterSpritePage.locator('#modal').evaluate(el=>el.classList.contains('open')))await characterSpritePage.keyboard.press('Escape');
+  const liveSpriteStats=await characterSpritePage.evaluate(()=>({...window.ELDORIA_CHARACTER_SPRITE_PREVIEW.stats}));
+  if(liveSpriteStats.drawCalls<1||liveSpriteStats.actions.idle<1)throw new Error('Stage 27 player renderer did not draw the live character: '+JSON.stringify(liveSpriteStats));
+  const animationProbe=await characterSpritePage.evaluate(()=>{
+   const preview=window.ELDORIA_CHARACTER_SPRITE_PREVIEW;
+   preview.resetStats();
+   const p={x:320,y:280,aim:Math.PI/2,moving:false,walk:0,atkAnim:0};
+   drawAdventurerModularPlayer(p,state.time);
+   p.aim=Math.PI;p.moving=true;p.walk=2;
+   drawAdventurerModularPlayer(p,state.time+0.2);
+   p.moving=false;p.aim=0;p.atkAnim=0.22;
+   drawAdventurerModularPlayer(p,state.time+0.3);
+   p.atkAnim=0;
+   drawAdventurerModularPlayer(p,state.time+0.4);
+   p.atkAnim=0.28;p.aim=-Math.PI/2;
+   drawAdventurerModularPlayer(p,state.time+0.5);
+   return {...preview.stats};
+  });
+  for(const action of ['idle','run','attack1','attack2'])if(animationProbe.actions[action]<1)throw new Error('Stage 27 missing '+action+' animation: '+JSON.stringify(animationProbe));
+  for(const direction of ['down','left','right','up'])if(animationProbe.directions[direction]<1)throw new Error('Stage 27 missing '+direction+' direction: '+JSON.stringify(animationProbe));
+  await characterSpritePage.waitForTimeout(100);
+  await characterSpritePage.screenshot({path:'artifacts/character-sprite-preview.png',fullPage:true});
+  if(characterSpriteErrors.length)throw new Error(characterSpriteErrors.join('\\n'));
+  await characterSpritePage.close();
 
   await page.screenshot({path:'artifacts/eldoria-smoke.png',fullPage:true}).catch(()=>{});
   console.log('PASS: game loads; creator, Dev Console, safe report and opt-in tree texture preview work');

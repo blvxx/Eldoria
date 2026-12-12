@@ -7129,6 +7129,56 @@ function drawQuestMarkers(){
     textOutlined(q.title,q.loc.x,q.loc.y-12,'#f5cba7','bold 12px sans-serif');
   }
 }
+// Stage 27 — opt-in four-direction Adventurer sprite adapter. Does not change player/game state.
+const ADVENTURER_SPRITE_DIRECTIONS = Object.freeze({down:0,left:1,right:2,up:3});
+const ADVENTURER_SPRITE_ACTIONS = Object.freeze({idle:0,run:1,attack1:2,attack2:3});
+function drawAdventurerModularPlayer(p,now){
+  const preview=window.ELDORIA_CHARACTER_SPRITE_PREVIEW;
+  if(!preview||!preview.enabled||!p) return false;
+  const atlas=preview.atlas;
+  if(!preview.ready||!atlas||!atlas.complete||atlas.naturalWidth!==384||atlas.naturalHeight!==640){
+    preview.stats.fallbackCalls++;
+    return false;
+  }
+  const aim=Number.isFinite(p.aim)?p.aim:0, ax=Math.cos(aim), ay=Math.sin(aim);
+  const direction=Math.abs(ax)>=Math.abs(ay)?(ax<0?'left':'right'):(ay<0?'up':'down');
+  const atk=Math.max(0,Number(p.atkAnim)||0);
+  if(atk>0.001&&(preview.prevAtkAnim<=0.001||atk>preview.prevAtkAnim+0.035)){
+    preview.activeAttack=atk>0.26?'attack2':'attack1';
+    preview.attackDuration=atk;
+  }
+  if(atk<=0.001){
+    preview.activeAttack=null;
+    preview.attackDuration=0;
+  }
+  preview.prevAtkAnim=atk;
+  const action=atk>0.001?(preview.activeAttack||'attack1'):(p.moving?'run':'idle');
+  const row=ADVENTURER_SPRITE_DIRECTIONS[direction]*4+ADVENTURER_SPRITE_ACTIONS[action];
+  const frame=action==='idle'
+    ? Math.floor(now*5.5)%8
+    : action==='run'
+      ? Math.floor((Number(p.walk)||0)*1.8)%8
+      : Math.min(7,Math.floor(clamp(1-atk/Math.max(0.001,preview.attackDuration),0,0.999)*8));
+  const scale=2.4, width=48*scale, height=40*scale;
+  const dx=Math.round(p.x-width/2), dy=Math.round(p.y-29*scale);
+  const smoothing=ctx.imageSmoothingEnabled, filter=ctx.filter;
+  shadow(p.x,p.y+1,12,4.5);
+  ctx.save();
+  ctx.imageSmoothingEnabled=false;
+  if(FL) ctx.filter='brightness(1.65)';
+  ctx.drawImage(atlas,frame*48,row*40,48,40,dx,dy,Math.round(width),Math.round(height));
+  ctx.restore();
+  ctx.imageSmoothingEnabled=smoothing;
+  if(filter!==undefined) ctx.filter=filter;
+  preview.stats.drawCalls++;
+  preview.stats.actions[action]=(preview.stats.actions[action]||0)+1;
+  preview.stats.directions[direction]=(preview.stats.directions[direction]||0)+1;
+  preview.stats.lastAction=action;
+  preview.stats.lastDirection=direction;
+  preview.stats.lastFrame=frame;
+  return true;
+}
+
 function drawPlayer(){
   const p=state.player;
   if(!p.alive){
@@ -7154,8 +7204,10 @@ function drawPlayer(){
   if(buffOn('bladeStorm')) wAng=now*14;
   else if(CLASSES[p.class].attack.ranged) wAng=p.aim;
   else if(p.atkAnim>0){ const k=1-p.atkAnim/0.22; wAng=p.aim+(k-0.5)*2.2*(Math.cos(p.aim)>=0?1:-1); }
-  drawHumanoid(p.x,p.y,Object.assign({},L,{scale:1,face:p.face,walk:p.walk,moving:p.moving,idle:now*2,wAng}));
-  drawHeroAccents(p.x,p.y,L,now,1,false);
+  if(!drawAdventurerModularPlayer(p,now)){
+    drawHumanoid(p.x,p.y,Object.assign({},L,{scale:1,face:p.face,walk:p.walk,moving:p.moving,idle:now*2,wAng}));
+    drawHeroAccents(p.x,p.y,L,now,1,false);
+  }
   FL=false; ctx.restore();
   const cosmeticTitle=p.essenceCosmetics&&p.essenceCosmetics.title&&ESSENCE_COSMETICS[p.essenceCosmetics.title];
   textOutlined(`${p.name} [${p.level}]`,p.x,p.y-62,'#ffffff','bold 12px sans-serif');
@@ -10198,6 +10250,37 @@ window.ELDORIA_SETTLEMENT_DETAIL_PREVIEW={enabled:new URLSearchParams(location.s
     preview.atlas64=atlas64;preview.atlas32=atlas32;
     preview.ready=!!atlas64&&!!atlas32;
   });
+})();
+</script>
+<script id="eldoria-character-sprite-preview-loader">
+// Stage 27 is isolated from World_Textures: one optional character atlas, loaded only in preview mode.
+(() => {
+  const enabled=new URLSearchParams(location.search).get('characterSpritePreview')==='1';
+  const emptyStats=()=>({drawCalls:0,fallbackCalls:0,actions:{idle:0,run:0,attack1:0,attack2:0},directions:{down:0,left:0,right:0,up:0},lastAction:null,lastDirection:null,lastFrame:-1});
+  const preview={
+    enabled,ready:false,atlas:null,errors:[],stats:emptyStats(),
+    prevAtkAnim:0,activeAttack:null,attackDuration:0,
+    resetStats(){
+      this.stats=emptyStats();
+      this.prevAtkAnim=0;this.activeAttack=null;this.attackDuration=0;
+    }
+  };
+  window.ELDORIA_CHARACTER_SPRITE_PREVIEW=preview;
+  if(!enabled) return;
+  const image=new Image();
+  image.decoding='async';
+  image.onload=()=>{
+    if(image.naturalWidth!==384||image.naturalHeight!==640){
+      preview.errors.push('Unexpected adventurer atlas dimensions: '+image.naturalWidth+'x'+image.naturalHeight);
+      return;
+    }
+    preview.atlas=image;
+    preview.ready=true;
+  };
+  image.onerror=()=>{
+    preview.errors.push('Не удалось загрузить Adventurer Modular atlas');
+  };
+  image.src='assets/sprites/adventurer-modular/adventurer-atlas.webp';
 })();
 </script>
 </body>
