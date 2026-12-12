@@ -10,7 +10,7 @@ test('Stage 28 roadside stories are opt-in and require no new assets',()=>{
 });
 test('Stage 28 vignettes are placed off existing road cells on free grass only',()=>{
  const helpers=sourceBetween('function stage28RestStopsEnabled','function drawStage28RestStop(site){');
- assert.match(helpers,/z\.tiles\[r\*z\.cols\+c\]!==TILE\.PATH/);assert.match(helpers,/z\.tileAt\(sx,sy\)/);assert.match(helpers,/tile!==TILE\.GRASS&&tile!==TILE\.DARK/);assert.match(helpers,/z\.solid\(sx,sy,34\)/);assert.match(helpers,/siteReserved\(z\.id\)/);
+ assert.match(helpers,/z\.tiles\[r\*z\.cols\+c\]!==TILE\.PATH/);assert.match(helpers,/z\.tileAt\(sx,sy\)/);assert.match(helpers,/tile!==TILE\.GRASS&&tile!==TILE\.DARK/);assert.match(helpers,/z\.solid\(sx,sy,34\)/);assert.match(helpers,/horizontal=\(left\?1:0\)\+\(right\?1:0\)/);assert.match(helpers,/vertical=\(up\?1:0\)\+\(down\?1:0\)/);assert.match(helpers,/siteReserved\(z\.id\)/);
 });
 test('Stage 28 protects sites, NPCs, chests and map landmarks from visual placement',()=>{
  const helpers=sourceBetween('function stage28RestStopsEnabled','function drawStage28RestStop(site){');

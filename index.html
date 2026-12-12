@@ -3103,10 +3103,10 @@ function stage28GetRestStops(z=state.zone){
   if(dist(x,y,z.village.cx,z.village.cy)<540)continue;
   const left=z.tiles[r*z.cols+c-1]===TILE.PATH,right=z.tiles[r*z.cols+c+1]===TILE.PATH;
   const up=z.tiles[(r-1)*z.cols+c]===TILE.PATH,down=z.tiles[(r+1)*z.cols+c]===TILE.PATH;
-  const horizontal=left||right,vertical=up||down;
-  if(horizontal===vertical)continue;
-  const seed=stage28StoryHash(z.id+':roadside:'+c+':'+r),sign=(seed&1)?1:-1;
-  const px=horizontal?0:sign,py=horizontal?sign:0;
+  const horizontal=(left?1:0)+(right?1:0),vertical=(up?1:0)+(down?1:0);
+  if(horizontal===vertical||(!horizontal&&!vertical))continue;
+  const seed=stage28StoryHash(z.id+':roadside:'+c+':'+r),sign=(seed&1)?1:-1,offsetY=horizontal>vertical;
+  const px=offsetY?0:sign,py=offsetY?sign:0;
   const sx=x+px*TS*1.35,sy=y+py*TS*1.35,tile=z.tileAt(sx,sy);
   if(tile!==TILE.GRASS&&tile!==TILE.DARK)continue;
   if(z.solid(sx,sy,34))continue;
