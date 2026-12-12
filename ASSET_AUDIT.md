@@ -14,7 +14,7 @@ Target: browser 2D Action RPG, HTML/Canvas 2D, current procedural NPC/creature r
 | Pixel Crawler - Free Pack 2.11 | Broadest cohesive top-down RPG set; multiple completed clothed character roles and environment content. Includes unfinished Body_A base frames. Terms permit use/modification in personal and commercial projects; attribution not required; do not redistribute/resell the pack as an asset pack. | **Selected.** Use completed clothed character sprites for NPC visual preview; retain procedural fallback. Reuse its nature/building/prop subset later only after a focused visual review per biome. |
 | NPC_Pack | A repack/extension of the Pixel Crawler style; the Body_A animation sheets are duplicated from the source pack. README says the pack inherits the source pack's terms. | Do not import duplicate files. Keep the source archive as provenance; revisit only if a future version supplies genuinely unique, clothed NPCs. |
 | FreeCharactersAnimationsAssetPack | Has a complete soldier with sword/shield and slime with idle, walk, attack, block, death and hurt clips; its license permits personal/commercial use and modification, but not redistribution/resale of the asset itself. Its proportions/style differ from Pixel Crawler and current rigs. | **Reserve for combat animation experiments.** Do not replace current player/enemies until a unified sprite/appearance pipeline exists. |
-| Adventurer_Modular_Unity | One modular character, four directions and idle/run/attack animations; license permits use in a game project and modification but not standalone redistribution/resale. | Reserve as a possible directional player prototype. Current avatar creation, race appearance and equipment layering depend on `drawHumanoid`; replacing it now would break those systems. |
+| Adventurer_Modular_Unity | The submitted archive contains one fixed adventurer outfit with 4 directions and 8 frames each for Idle, Run, Attack1 and Attack2. The README describes `Modular_Parts`, but that folder and swappable clothing assets are absent from this archive. License permits use in personal/commercial game projects and modification; no standalone asset resale/redistribution, credit appreciated but optional. | **Selected for Stage 27 preview only.** Use the four-direction animation atlas behind an opt-in player renderer; keep the existing procedural renderer as default/fallback. Race, hair, armor and equipment layers still need to be created. |
 | Monsters_Unity_Pack | Orc and skeleton sprite sheets overlap with matching Pixel Crawler characters; hash checks found exact duplicates for those sheets. Other extra frames do not have a clearly supplied per-file license record in the archive. | Do not import duplicates. Hold unique extra frames until their origin and terms are confirmed. Existing enemy renderer remains in place. |
 | Free - Raven Fantasy Icons | Large icon library with 16/32/64 px icons. The creator's public terms distinguish the free personal-use version from a commercial/monetized release, for which a paid license is required. | **Do not integrate into the public/monetized build yet.** Obtain the appropriate commercial license first, or use original icons. |
 
@@ -39,3 +39,18 @@ Target: browser 2D Action RPG, HTML/Canvas 2D, current procedural NPC/creature r
 ## Release gate
 
 The opt-in preview is a development build, not a finished visual review. Confirm the three regional screenshots and visual scale/contrast in the browser before enabling it by default. Keep the original archives and license files in project records; do not distribute source asset packs separately.
+
+
+## Additional World_Textures archive received on 2026-12-12
+
+- `World_Textures(2).zip` contains 1,057 files: 943 PNG images, 111 Aseprite sources, two Markdown guides and one text import note, plus folder entries.
+- It includes individual blocks, forest tiles, floors, walls, water, dungeon tiles, structures/stations, buildings, trees, nature, props and resources.
+- This archive is kept separate as a future source library. It does **not** replace, overwrite, crop, resize, recompress, move or rename any existing `assets/textures/**` file.
+- The archive README makes a general statement that original licenses allow commercial game use, but individual source license files are not included alongside every source family. Verify terms with the original authors before public/commercial release.
+
+## Stage 27 implementation
+
+- A single lossless WebP atlas at `assets/sprites/adventurer-modular/adventurer-atlas.webp` combines the source pack's 16 directional/action rows (384×640; 48×40 frame size; eight frames per row). The source frames were reduced to half dimensions using nearest-neighbour scaling to keep the preview atlas compact; runtime rendering scales them up without smoothing.
+- The player preview is opt-in through `?characterSpritePreview=1`; the normal game continues to draw the procedural player.
+- The source pack has one fixed outfit. No race, hair, armor, helmet, weapon or shield modular layers were supplied, so these overlays are not available in the preview.
+- No World_Textures assets, maps, collision data, combat calculations or save fields are changed.

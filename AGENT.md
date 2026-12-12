@@ -161,3 +161,12 @@
 - Unmapped roles or failed image loads use the original procedural `drawHumanoid` renderer.
 - Do not use the unfinished unclothed `Body_A` frames. Blacksmith, fisherman and selected elder variants remain procedural until completed clothed assets are prepared.
 - Before enabling by default, visually inspect the screenshots for main, swamp and ash regions and confirm the profile scale and facing.
+
+
+## Stage 27 — Adventurer player sprite preview (2026-12-12)
+- The new character atlas lives only at `assets/sprites/adventurer-modular/adventurer-atlas.webp`; do not place character art in `assets/textures/`.
+- Preview is opt-in via `?characterSpritePreview=1`; the normal build continues to use the existing procedural player renderer.
+- The preview atlas contains one fixed adventurer outfit with four directions and idle/run/attack1/attack2 animations. It does not replace race selection, appearance customization, equipment rendering, class stats or saves.
+- If the atlas is unavailable, the original `drawHumanoid` + `drawHeroAccents` path remains active.
+- **World_Textures is immutable:** never overwrite, edit, crop, resize, recompress, rename, move or delete existing files under `assets/textures/` unless the owner explicitly authorizes that exact change. Additional World_Textures archives are separate source libraries; new experiments must use new, non-conflicting paths.
+- Do not enable the player sprite preview by default until the owner reviews scale, alignment, facing, animation timing and the lack of equipment/race overlays.

@@ -1,3 +1,10 @@
+## Stage 27 — Adventurer modular player sprite preview
+- Added one optimized lossless WebP atlas containing idle, run, attack1 and attack2 animations in four directions.
+- Added an opt-in player sprite adapter with animation-state and direction selection.
+- The default build keeps the current procedural player renderer; the atlas loads only with `?characterSpritePreview=1`.
+- Existing race selection, appearance data, equipment stats, combat logic, collision, saves and World_Textures assets remain unchanged.
+- Added static regression tests and Chromium checks for the atlas, all 16 action/direction combinations, and fallback.
+- Confirmed the source archive does not include the promised modular clothing-part folder; the preview uses one fixed outfit until matching layers are supplied.
 # История изменений
 
 ## Stage 26 — Pixel Crawler NPC asset preview
