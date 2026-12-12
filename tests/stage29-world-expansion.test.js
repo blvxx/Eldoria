@@ -8,7 +8,7 @@ test('Stage 29 expands world bounds and the starting town without moving its cen
  assert.match(html,/const TS = 64, WCOLS = 80, WROWS = 56/);
  assert.match(html,/const VILLAGE = \{x:210,y:700,w:936,h:1050\}/);
  assert.match(html,/const VC = \{x:780,y:1220\}/);
- assert.match(html,/x:275,y:810/);assert.match(html,/x:275,y:1280/);
+ assert.match(html,/x:275,y:810/);assert.match(html,/x:275,y:950/);
 });
 test('Stage 29 3\/4 follow camera uses one reversible projection',()=>{
  assert.match(html,/const CAMERA_PITCH = 0\.88/);assert.match(html,/const CAMERA_ANCHOR_Y = 0\.54/);

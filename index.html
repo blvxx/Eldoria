@@ -3879,7 +3879,7 @@ function genWorld(){
     {draw:'house',x:275,y:810,w:165,h:112,roof:'#536b7d',wall:'#c8b38f',sign:'📚',chimney:true,spriteStyle:2},
     {draw:'house',x:960,y:780,w:165,h:112,roof:'#795548',wall:'#d2b48c',sign:'⚑',chimney:true,spriteStyle:1},
     {draw:'house',x:275,y:1575,w:175,h:112,roof:'#3d6b55',wall:'#cdb891',sign:'⌂',chimney:true,spriteStyle:0},
-    {draw:'house',x:275,y:1280,w:175,h:112,roof:'#704b3a',wall:'#c9ae88',sign:'⚒',chimney:true,spriteStyle:1},
+    {draw:'house',x:275,y:950,w:175,h:112,roof:'#704b3a',wall:'#c9ae88',sign:'⚒',chimney:true,spriteStyle:1},
     {draw:'house',x:910,y:930,w:170,h:110,roof:'#4a4a4a',wall:'#a1887f',sign:'⚒️',forge:true,chimney:true,spriteStyle:1},
     {draw:'house',x:470,y:1350,w:150,h:100,roof:'#1e6f5c',wall:'#cdb891',sign:'⚗️',chimney:true,spriteStyle:2},
     {draw:'house',x:910,y:1340,w:170,h:110,roof:'#2e5c9e',wall:'#ecf0f1',sign:'✚',roofH:90,spriteStyle:0}
@@ -3891,7 +3891,7 @@ function genWorld(){
   add({draw:'well',x:VC.x,y:VC.y,r:24,sortY:VC.y});
   z.essenceAltar={x:820,y:1370,sortY:1370}; // интерактивный алтарь вне маршрутов и коллизий
   for(const [x,y,b] of [[650,1040,false],[675,1035,true],[880,1460,true],[1090,1050,false],[640,1440,false],[430,1300,true]]) add({draw:'crate',x,y,r:12,barrel:b,sortY:y});
-  z.torchesBase=[[440,1080],[1120,1080],[440,1500],[1120,1500],[780,920],[780,1515],[600,1250],[960,1250]].map(([x,y])=>({x,y}));
+  z.torchesBase=[[480,1100],[1120,1080],[440,1500],[1120,1500],[780,920],[780,1515],[600,1250],[960,1250]].map(([x,y])=>({x,y}));
   z.torchesExtra=[{x:700,y:1000,minLvl:2},{x:860,y:1000,minLvl:2},{x:520,y:1190,minLvl:2},{x:1040,y:1190,minLvl:2},{x:600,y:1515,minLvl:3},{x:960,y:1515,minLvl:3},{x:330,y:1180,minLvl:3},{x:1200,y:1180,minLvl:3},{x:500,y:800,minLvl:2},{x:1120,y:960,minLvl:2},{x:500,y:1690,minLvl:3},{x:1000,y:1690,minLvl:3}];
   // Таверна у восточных ворот (уровень 4)
   z.solidsExtra=[{draw:'house',x:1190,y:1010,w:150,h:100,roof:'#7e5109',wall:'#d7b98e',sign:'🍺',chimney:true,village:true,spriteStyle:1,sortY:1110,minLvl:4}];
