@@ -200,3 +200,11 @@
 - Browser save → backup → reload → continue round-trip (schema v4) passed.
 - [Stage 27 Chromium screenshots and smoke-test artifact](https://github.com/blvxx/Eldoria/actions/runs/48927194847/artifacts/16595004403).
 - Owner-side visual review remains pending; preview stays opt-in via `?nightLifePreview=1`.
+
+
+## Stage 28 — roadside stories preview (validation pending)
+- Added deterministic, opt-in Canvas vignettes near existing road cells: a small campfire/rest area, a simple shelter with bedroll and a supply handcart.
+- Up to three sites are selected on unoccupied grass/dark-ground patches beside existing `TILE.PATH` cells; existing camps, outposts, world caches, NPCs, exits and landmarks are protected.
+- Sites are cached in a preview-only WeakMap and inserted only into the local Y-sorted render list; no game object collections, collision data, world generation or save schema are changed.
+- Static tests and Chromium smoke coverage added for main, swamp and Ash, including screenshots and game-state invariance checks.
+- CI validation and owner-side visual review are pending; preview remains opt-in via `?roadsideStoriesPreview=1`.
