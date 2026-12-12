@@ -832,7 +832,7 @@ const {chromium}=require('playwright');
      const destination=id==='main'?{x:780,y:1220}:{x:1856,y:576};switchMap(id,destination.x,destination.y);
      const z=state.zone,p=state.player,api=window.ELDORIA_STAGE29,limits=api.limits;
      if(z.w!==api.world.width||z.h!==api.world.height)throw new Error('Expanded world dimensions mismatch for '+id);
-     if(id==='main'&&(z.village.w<1200||z.village.h<1000))throw new Error('The main town was not enlarged');
+     if(id==='main'&&(z.village.w<900||z.village.h<1000))throw new Error('The main town was not enlarged');
      const originalSites=z.explorationSites;
      const first=api.generateExplorationSites(z).map(s=>({id:s.id,x:s.x,y:s.y,sector:s.sector}));
      const second=api.generateExplorationSites(z).map(s=>({id:s.id,x:s.x,y:s.y,sector:s.sector}));

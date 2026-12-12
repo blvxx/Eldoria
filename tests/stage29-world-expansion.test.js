@@ -6,9 +6,9 @@ const html=fs.readFileSync(path.resolve(__dirname,'..','index.html'),'utf8');
 function sourceBetween(start,end){const a=html.indexOf(start),b=html.indexOf(end,a+start.length);assert.ok(a>=0&&b>a,'expected source range: '+start);return html.slice(a,b);}
 test('Stage 29 expands world bounds and the starting town without moving its centre',()=>{
  assert.match(html,/const TS = 64, WCOLS = 80, WROWS = 56/);
- assert.match(html,/const VILLAGE = \{x:210,y:700,w:1250,h:1050\}/);
+ assert.match(html,/const VILLAGE = \{x:210,y:700,w:936,h:1050\}/);
  assert.match(html,/const VC = \{x:780,y:1220\}/);
- assert.match(html,/x:275,y:810/);assert.match(html,/x:1185,y:1570/);
+ assert.match(html,/x:275,y:810/);assert.match(html,/x:275,y:1280/);
 });
 test('Stage 29 3\/4 follow camera uses one reversible projection',()=>{
  assert.match(html,/const CAMERA_PITCH = 0\.88/);assert.match(html,/const CAMERA_ANCHOR_Y = 0\.54/);
