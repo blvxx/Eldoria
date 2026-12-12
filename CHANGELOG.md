@@ -1,3 +1,5 @@
+# История изменений
+
 ## Stage 26 — Pixel Crawler NPC asset preview
 - Added two optimized lossless WebP atlases prepared from completed clothed Pixel Crawler NPC sprites.
 - Added opt-in NPC visual profiles for guards, regional elders, merchants, tavern keepers, villagers, hunters and related roles.
@@ -5,7 +7,6 @@
 - Added static regression tests and Chromium preview checks for all three world regions.
 - Added a pack audit covering the six submitted archives, provenance, usage terms and missing character roles.
 
-# История изменений
 
 ## Исправление создания героя — выбор расы
 - Добавлен делегированный обработчик клика по `#raceGrid` в capture-фазе как единая точка выбора расы.
