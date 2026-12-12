@@ -208,3 +208,12 @@
 - Sites are cached in a preview-only WeakMap and inserted only into the local Y-sorted render list; no game object collections, collision data, world generation or save schema are changed.
 - Static tests and Chromium smoke coverage added for main, swamp and Ash, including screenshots and game-state invariance checks.
 - CI validation and owner-side visual review are pending; preview remains opt-in via `?roadsideStoriesPreview=1`.
+
+## Stage 29 — расширение города, камеры и исследование мира
+- Реализовано: Вереск 1250×1050; 4 новых здания, дополнительная торговая палатка и 8 новых стационарных источников света; старый центр VC и существующие NPC не перемещались.
+- Размер каждого открытого региона: 80×56 тайлов, 5120×3584 игровых единиц.
+- Камера: плавное слежение за игроком; anchorY 0.54; вертикальный коэффициент 0.88; единое обратимое преобразование для render/mouse/lighting.
+- Исследование: 10 детерминированных дополнительных тайников максимум на биом, 30 на все биомы; сектор 640; радиус раскрытия 360; обычные, не усиленные сундуки. Старые две находки в каждом регионе оставлены без изменений.
+- Баланс: opt-in panel `?balance=1`, собирает время, kills/deaths, damage dealt/taken, XP/gold, spawn/kill distributions. Настройки фактического баланса не изменялись.
+- Save schema: v4 без новых полей; worldDiscoveries сохраняет существующий формат.
+- Статические и Chromium тесты добавлены. Итоговый статус CI будет обновлён после выполнения workflow.

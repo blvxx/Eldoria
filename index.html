@@ -492,7 +492,9 @@ body,button,input,select,textarea{font-family:var(--eld-font)!important}
 // ============================================================
 const TAU = Math.PI*2;
 // Камера: крупнее герой и окружение, HUD остаётся в экранных координатах.
-const CAMERA_ZOOM = 1.24;
+const CAMERA_ZOOM = 1.18;
+const CAMERA_PITCH = 0.88; // вертикальное сжатие проекции для вида 3/4
+const CAMERA_ANCHOR_Y = 0.54; // герой чуть ниже центра — больше пространства впереди
 // RNG инжектируется для тестов; по умолчанию использует Math.random без изменения игрового поведения.
 let RNG = Math.random;
 const random = ()=>RNG();
@@ -504,6 +506,14 @@ const pick = a=>a[Math.floor(random()*a.length)];
 const clamp = (v,a,b)=>v<a?a:v>b?b:v;
 const dist = (x1,y1,x2,y2)=>Math.hypot(x2-x1,y2-y1);
 const fmt = n=>Math.floor(n).toLocaleString('ru-RU');
+function balanceTestRecord(metric,amount=1,detail=null){
+  const harness=window.ELDORIA_BALANCE_TEST;
+  if(!harness||!harness.enabled||!harness.metrics)return;
+  const m=harness.metrics;
+  if(typeof m[metric]==='number'&&Number.isFinite(amount))m[metric]+=amount;
+  if(metric==='enemySpawns'&&detail){const region=String(detail.region||'unknown'),type=String(detail.type||'unknown'),level=String(detail.level||0);m.spawnByRegion[region]=(m.spawnByRegion[region]||0)+1;m.spawnByType[type]=(m.spawnByType[type]||0)+1;m.spawnByLevel[level]=(m.spawnByLevel[level]||0)+1;}
+  if(metric==='kills'&&detail){const type=String(detail.type||'unknown');m.killsByType[type]=(m.killsByType[type]||0)+1;}
+}
 const $ = id=>document.getElementById(id);
 function angDiff(a,b){ let d=(b-a)%TAU; if(d>Math.PI) d-=TAU; if(d<-Math.PI) d+=TAU; return d; }
 function mulberry32(a){ return function(){ a|=0; a=a+0x6D2B79F5|0; let t=Math.imul(a^a>>>15,1|a); t=t+Math.imul(t^t>>>7,61|t)^t; return ((t^t>>>14)>>>0)/4294967296; }; }
@@ -1943,9 +1953,10 @@ const ACHIEVEMENTS = [
 // ============================================================
 // СОСТОЯНИЕ
 // ============================================================
-const TS = 64, WCOLS = 60, WROWS = 40, DAY_LEN = 240, MAX_LEVEL = 30, WORLD_ENEMIES = 70;
+const TS = 64, WCOLS = 80, WROWS = 56, DAY_LEN = 240, MAX_LEVEL = 30, WORLD_ENEMIES = 70;
+const WORLD_EXPLORATION_LIMITS = Object.freeze({sectorSize:640,extraSitesPerRegion:10,totalSitesPerRegion:12,totalExtraSites:30,revealRadius:360,minFromVillage:1850,minSeparation:480,maxAttemptsPerSector:48});
 const TILE = {GRASS:0,PATH:1,PLAZA:2,WATER:3,SAND:4,DARK:5};
-const VILLAGE = {x:390,y:902,w:756,h:628};
+const VILLAGE = {x:210,y:700,w:1250,h:1050};
 const VC = {x:780,y:1220};
 const LAKE = {x:2050,y:1350,rx:320,ry:210};
 const state = {
@@ -3675,6 +3686,63 @@ function worldSiteLevel(z,x,y){
   const V=z.village,L=z.lvlCfg||{base:1,off:350,step:230,max:15};
   return clamp(L.base+Math.floor((dist(x,y,V.cx,V.cy)-L.off)/L.step),L.base,L.max);
 }
+
+function generateExplorationSites(z){
+  if(!z||z.kind!=='world'||!state.player)return [];
+  const seed=(state.player.worldSeed>>>0)^hashWorldSeed('eldoria-exploration-v1:'+z.id);
+  const rng=mulberry32(seed>>>0),size=WORLD_EXPLORATION_LIMITS.sectorSize;
+  const sectorCols=Math.ceil(z.w/size),sectorRows=Math.ceil(z.h/size);
+  const sectors=Array.from({length:sectorCols*sectorRows},(_,i)=>i);
+  for(let i=sectors.length-1;i>0;i--){const j=Math.floor(rng()*(i+1));[sectors[i],sectors[j]]=[sectors[j],sectors[i]];}
+  const names={
+    main:['Забытый дозор','Лесная часовня','Старый курган','Покинутый обоз','Каменный круг','Дом картографа','Лесная мастерская','Разрушенная усадьба','Охотничья стоянка','Тайник следопыта'],
+    swamp:['Затонувшая часовня','Болотный курган','Сломанный настил','Старая травница','Тонущий обоз','Круг болотных камней','Забытая лодочная','Стоянка дозорных','Покинутая хижина','Тайник собирателя'],
+    ash:['Обугленная кузница','Застывший обоз','Пепельная часовня','Старый рудник','Каменный наблюдатель','Разрушенный дозор','Лагерь геологов','Курган искателей','Забытая штольня','Тайник караванщика']
+  }[z.id]||['Забытое место'];
+  const protectedPoints=siteReserved(z.id).slice();
+  for(const po of z.portals||[])protectedPoints.push([po.x,po.y,220]);
+  for(const ex of z.exits||[])protectedPoints.push([ex.x,ex.y,220]);
+  if(z.lair)protectedPoints.push([z.lair.x,z.lair.y,250]);
+  for(const n of z.npcs||[])protectedPoints.push([n.x,n.y,155]);
+  for(const c of z.chests||[])protectedPoints.push([c.x,c.y,145]);
+  for(const site of z.generatedSites||[])protectedPoints.push([site.x,site.y,220]);
+  for(const q of Object.values(QUESTS))if((q.map||'main')===z.id&&q.loc)protectedPoints.push([q.loc.x,q.loc.y,190]);
+  const sites=[],seedTag=(state.player.worldSeed>>>0).toString(16).padStart(8,'0');
+  for(const sector of sectors){
+    if(sites.length>=WORLD_EXPLORATION_LIMITS.extraSitesPerRegion)break;
+    const sx=(sector%sectorCols)*size,sy=Math.floor(sector/sectorCols)*size;
+    const maxX=Math.min(z.w,sx+size),maxY=Math.min(z.h,sy+size);
+    const minX=sx+90,minY=sy+90,rangeX=maxX-minX-90,rangeY=maxY-minY-90;
+    if(rangeX<=0||rangeY<=0)continue;
+    for(let attempt=0;attempt<WORLD_EXPLORATION_LIMITS.maxAttemptsPerSector;attempt++){
+      const x=minX+rng()*rangeX,y=minY+rng()*rangeY,tile=z.tileAt(x,y);
+      if(tile!==TILE.GRASS&&tile!==TILE.DARK)continue;
+      if(inVillage(x,y,180,z.village)||dist(x,y,z.village.cx,z.village.cy)<WORLD_EXPLORATION_LIMITS.minFromVillage)continue;
+      if(z.solid(x,y,30))continue;
+      if(protectedPoints.some(([px,py,r])=>dist(x,y,px,py)<r+105))continue;
+      if(sites.some(site=>dist(x,y,site.x,site.y)<WORLD_EXPLORATION_LIMITS.minSeparation))continue;
+      const level=worldSiteLevel(z,x,y),suffix=100+sector;
+      sites.push({id:`worldsite:${z.id}:${seedTag}:${suffix}`,x,y,level,name:names[Math.floor(rng()*names.length)],sector,generated:true});
+      protectedPoints.push([x,y,190]);break;
+    }
+  }
+  z.explorationSites=sites;z.explorationRevealT=0;z.explorationSitesFound=0;
+  return sites;
+}
+function maybeRevealExplorationSites(z,p=state.player){
+  if(!z||z.kind!=='world'||!p||state.time<(z.explorationRevealT||0))return 0;
+  z.explorationRevealT=state.time+0.5;
+  let revealed=0;const found=p.worldDiscoveries||{};
+  for(const site of z.explorationSites||[]){
+    if(found[site.id]||z.chests.some(ch=>ch.worldSiteId===site.id))continue;
+    if(dist(p.x,p.y,site.x,site.y)>WORLD_EXPLORATION_LIMITS.revealRadius)continue;
+    z.chests.push({x:site.x,y:site.y,opened:false,rich:false,lvl:site.level,worldSiteId:site.id,generated:true,exploration:true,siteName:site.name});
+    z.explorationSitesFound=(z.explorationSitesFound||0)+1;revealed++;
+    addLog(`🧭 Обнаружено: «${site.name}». На карте отмечен тайник.`,'#85c1e9');SFX.event();
+  }
+  return revealed;
+}
+
 function generateProceduralWorldSites(z,rng){
   if(!z||z.kind!=='world'||typeof rng!=='function') return [];
   const names={
@@ -3808,6 +3876,10 @@ function genWorld(){
   // Деревня Вереск
   const houses=[
     {draw:'house',x:470,y:930,w:170,h:110,roof:'#8e3b2e',wall:'#d9c29a',sign:'📜',chimney:true,spriteStyle:0},
+    {draw:'house',x:275,y:810,w:165,h:112,roof:'#536b7d',wall:'#c8b38f',sign:'📚',chimney:true,spriteStyle:2},
+    {draw:'house',x:1190,y:810,w:185,h:118,roof:'#795548',wall:'#d2b48c',sign:'⚑',chimney:true,spriteStyle:1},
+    {draw:'house',x:275,y:1575,w:175,h:112,roof:'#3d6b55',wall:'#cdb891',sign:'⌂',chimney:true,spriteStyle:0},
+    {draw:'house',x:1185,y:1570,w:190,h:120,roof:'#704b3a',wall:'#c9ae88',sign:'⚒',chimney:true,spriteStyle:1},
     {draw:'house',x:910,y:930,w:170,h:110,roof:'#4a4a4a',wall:'#a1887f',sign:'⚒️',forge:true,chimney:true,spriteStyle:1},
     {draw:'house',x:470,y:1350,w:150,h:100,roof:'#1e6f5c',wall:'#cdb891',sign:'⚗️',chimney:true,spriteStyle:2},
     {draw:'house',x:910,y:1340,w:170,h:110,roof:'#2e5c9e',wall:'#ecf0f1',sign:'✚',roofH:90,spriteStyle:0}
@@ -3815,11 +3887,12 @@ function genWorld(){
   for(const h of houses){ h.sortY=h.y+h.h; h.village=true; add(h); if(h.chimney) z.chimneys.push({x:h.x+h.w*0.68+7,y:h.y-(h.roofH||74)*0.62-16}); }
   add({draw:'tower',x:1185,y:1370,w:56,h:56,sortY:1426,relocatedFrom:'village-east-gate'});
   add({draw:'stall',x:610,y:1160,w:96,h:40,sortY:1200});
+  add({draw:'stall',x:1320,y:1180,w:92,h:40,sortY:1220});
   add({draw:'well',x:VC.x,y:VC.y,r:24,sortY:VC.y});
   z.essenceAltar={x:820,y:1370,sortY:1370}; // интерактивный алтарь вне маршрутов и коллизий
   for(const [x,y,b] of [[650,1040,false],[675,1035,true],[880,1460,true],[1090,1050,false],[640,1440,false],[430,1300,true]]) add({draw:'crate',x,y,r:12,barrel:b,sortY:y});
-  z.torchesBase=[[440,1080],[1120,1080],[440,1500],[1120,1500],[780,920],[780,1515],[600,1250],[960,1250]].map(([x,y])=>({x,y}));
-  z.torchesExtra=[{x:700,y:1000,minLvl:2},{x:860,y:1000,minLvl:2},{x:520,y:1190,minLvl:2},{x:1040,y:1190,minLvl:2},{x:600,y:1515,minLvl:3},{x:960,y:1515,minLvl:3},{x:330,y:1180,minLvl:3},{x:1200,y:1180,minLvl:3}];
+  z.torchesBase=[[440,1080],[1120,1080],[440,1500],[1120,1500],[780,920],[780,1515],[600,1250],[960,1250],[300,900],[1370,900],[300,1660],[1370,1660]].map(([x,y])=>({x,y}));
+  z.torchesExtra=[{x:700,y:1000,minLvl:2},{x:860,y:1000,minLvl:2},{x:520,y:1190,minLvl:2},{x:1040,y:1190,minLvl:2},{x:600,y:1515,minLvl:3},{x:960,y:1515,minLvl:3},{x:330,y:1180,minLvl:3},{x:1200,y:1180,minLvl:3},{x:500,y:800,minLvl:2},{x:1000,y:800,minLvl:2},{x:500,y:1690,minLvl:3},{x:1000,y:1690,minLvl:3}];
   // Таверна у восточных ворот (уровень 4)
   z.solidsExtra=[{draw:'house',x:1190,y:1010,w:150,h:100,roof:'#7e5109',wall:'#d7b98e',sign:'🍺',chimney:true,village:true,spriteStyle:1,sortY:1110,minLvl:4}];
   z.vdecorAll=[
@@ -3845,6 +3918,7 @@ function genWorld(){
     reserved:siteReserved('main').concat([[780,2470,140],[1700,1400,140]]),rects:[[1170,980,1360,1140],[1210,1400,1440,1640],[1530,1240,1680,1360]],
     treeKind:(dark,r,autumnRoll,fruitRoll)=>({kind:dark?(r<0.6?'dead':'pine'):(r<0.55?'oak':'pine'),autumn:!dark&&autumnRoll<0.12,fruit:fruitRoll<0.15})});
   z.npcs=NPC_DEFS.filter(d=>(d.map||'main')==='main'&&!d.rep&&!d.village).map(d=>npcInstance(d,rng));
+  generateExplorationSites(z);
   return z;
 }
 
@@ -3926,6 +4000,7 @@ function genSwamp(){
   for(let i=0;i<500;i++){ const x=rng()*z.w, y=rng()*z.h, t=z.tileAt(x,y); if(t!==TILE.SAND&&!(t===TILE.GRASS&&rng()<0.25)) continue; if(inVillage(x,y,40,V)) continue; z.bushes.push({x,y,reed:true}); if(z.bushes.length>260) break; }
   for(let i=0;i<300&&z.glows.length<70;i++){ const x=rng()*z.w, y=rng()*z.h, t=z.tileAt(x,y); if((t===TILE.GRASS||t===TILE.DARK)&&!inVillage(x,y,80,V)&&!z.solid(x,y,10)) z.glows.push({x,y,c:['#48c9b0','#a3e4d7','#82e0aa'][Math.floor(rng()*3)]}); }
   z.npcs=NPC_DEFS.filter(d=>d.map==='swamp'&&!d.rep&&!d.village).map(d=>npcInstance(d,rng));
+  generateExplorationSites(z);
   return z;
 }
 
@@ -3983,6 +4058,7 @@ function genAshen(){
     treeKind:(dark,r)=>({kind:dark?'dead':'pine'})});
   for(let i=0;i<80;i++){ const x=rng()*z.w,y=rng()*z.h,t=z.tileAt(x,y); if((t===TILE.GRASS||t===TILE.DARK)&&!inVillage(x,y,80,V)&&!z.solid(x,y,12)) z.glows.push({x,y,c:['#ff7043','#e67e22','#c0392b'][Math.floor(rng()*3)]}); }
   z.npcs=NPC_DEFS.filter(d=>d.map==='ash'&&!d.rep&&!d.village).map(d=>npcInstance(d,rng));
+  generateExplorationSites(z);
   return z;
 }
 
@@ -4724,6 +4800,7 @@ function makeEnemy(type,lvl,x,y,o={}){
     if(e.mods.includes('shielded')) e.shieldMax=e.shield=e.maxHp*0.4;
   }
   if(t.named||t.boss) e.leash=false;
+  balanceTestRecord('enemySpawns',1,{type,lvl,level:lvl,region:state.zone&&state.zone.id||state.world&&state.world.id||'unknown'});
   return e;
 }
 function applyDifficulty(e,diff){
@@ -5206,6 +5283,7 @@ function choosePlayerClass(id){
 function addXP(n,raw){
   const p=state.player; if(!raw) n*=1+p.xpBonus+(buffOn('xp')?0.5:0)+(p.pet==='fairy'?0.1:0);
   n=Math.round(n); if(n<=0) return;
+  balanceTestRecord('xpGained',n);
   p.xp+=n; text(p.x,p.y-64,`+${n} XP`,'#f1c40f',13);
   while(p.xp>=p.xpNext && p.level<MAX_LEVEL){
     p.xp-=p.xpNext; p.level++; p.xpNext=xpFor(p.level); p.skillPoints++; p.statPoints+=3;
@@ -5224,7 +5302,7 @@ function addXP(n,raw){
   }
   if(p.level>=MAX_LEVEL) p.xp=Math.min(p.xp,p.xpNext);
 }
-function addGold(n){ const p=state.player; n=Math.round(n); p.gold+=n; if(n>0) p.stats.goldEarned+=n; SFX.coin(); }
+function addGold(n){ const p=state.player; n=Math.round(n); if(n>0) balanceTestRecord('goldGained',n); p.gold+=n; if(n>0) p.stats.goldEarned+=n; SFX.coin(); }
 function repTier(r){ if(r==null) r=state.player.rep; let t=0; REP_TIERS.forEach((x,i)=>{ if(r>=x[0]) t=i; }); return t; }
 const discount = ()=>REP_TIERS[repTier()][2]+(villageLevel('main')>=5?0.05:0);
 function addRep(n){
@@ -5587,11 +5665,13 @@ function playerHit(e,mult,o={}){
     if(settings.dmgNumbers||crit) text(e.x+rand(-6,6),e.y-e.size*1.7,crit?`${dmg}!`:`${dmg}`,crit?'#f39c12':o.dot?DOT_COL[o.dotKind]||'#58d68d':ELEMENTS[el].col,crit?20:o.dot?12:15);
   }
   if(!o.dot){ burst(e.x,e.y-e.size*0.7,T.blood||'#c0392b',crit?8:4,130,0.4); crit?SFX.crit():SFX.hit(); }
+  balanceTestRecord('damageDealt',dmg);
   if(e.hp<=0) killEnemy(e);
   return dmg;
 }
 function killEnemy(e){
   if(e.dead) return; e.dead=true;
+  balanceTestRecord('kills',1,{type:e.type,level:e.lvl,region:state.zone&&state.zone.id||'unknown'});
   const p=state.player, T=ENEMY_TYPES[e.type], z=state.zone;
   const kingPoison=p.class==='assassin'?masteryValue(p,'kingPoison'):0;
   if(kingPoison>0&&e.dots.poison&&e.dots.poison.until>state.time){
@@ -5692,6 +5772,7 @@ function damagePlayer(raw,magic,src,el,melee){
   if(p.hp-dmg<=0 && p.powers.has('phoenix') && p.phoenixCd<state.time){
     p.phoenixCd=state.time+120; p.hp=p.maxHp*0.5; text(p.x,p.y-70,'ФЕНИКС!','#f39c12',20); burst(p.x,p.y-20,'#f39c12',40,240); SFX.level(); return 0;
   }
+  balanceTestRecord('damageTaken',dmg);
   hurtPlayer(dmg,ELEMENTS[el].col==='#ffffff'?'#e74c3c':ELEMENTS[el].col);
   return dmg;
 }
@@ -5703,7 +5784,7 @@ function hurtPlayer(dmg,col){
   if(p.hp<=0) playerDie();
 }
 function playerDie(){
-  const p=state.player; p.hp=0; p.alive=false; p.respawnAt=state.time+3; p.deaths++; p.buffs={}; p.res=0;
+  const p=state.player; balanceTestRecord('deaths',1); p.hp=0; p.alive=false; p.respawnAt=state.time+3; p.deaths++; p.buffs={}; p.res=0;
   const arena=!!state.zone.arena;
   if(arena) arenaEnd();
   const lost=arena?0:Math.floor(p.gold*0.1); p.gold-=lost;
@@ -6531,6 +6612,8 @@ function checkAchievements(){
 const isNight = ()=>Math.cos(state.timeOfDay/DAY_LEN*TAU)<-0.1;
 function updateWorld(dt){
   const z=state.world, p=state.player, now=state.time;
+  balanceTestRecord('worldSeconds',dt);
+  maybeRevealExplorationSites(z,p);
   const before=Math.floor(state.timeOfDay/DAY_LEN);
   state.timeOfDay+=dt;
   if(Math.floor(state.timeOfDay/DAY_LEN)>before){ state.day++; addLog(`☀️ Наступил день ${state.day}. Товары и спрос обновлены`,'#f7dc6f'); }
@@ -6629,14 +6712,15 @@ function updatePlayer(dt){
 }
 function updateCamera(dt){
   const p=state.player, z=state.zone, c=state.camera;
-  const vw=W/CAMERA_ZOOM, vh=H/CAMERA_ZOOM;
-  const tx=p.x-vw/2, ty=p.y-vh/2-16;
-  c.x+=(tx-c.x)*Math.min(1,dt*8); c.y+=(ty-c.y)*Math.min(1,dt*8);
+  const vw=W/CAMERA_ZOOM, vh=H/(CAMERA_ZOOM*CAMERA_PITCH);
+  const tx=p.x-vw/2, ty=p.y-(H*CAMERA_ANCHOR_Y)/(CAMERA_ZOOM*CAMERA_PITCH);
+  c.x+=(tx-c.x)*Math.min(1,dt*10); c.y+=(ty-c.y)*Math.min(1,dt*10);
   c.x=z.w<vw?(z.w-vw)/2:clamp(c.x,0,z.w-vw);
-  c.y=z.h<vh?(z.h-vh)/2:clamp(c.y,0,z.h-vh);  if(state.shake>0) state.shake=Math.max(0,state.shake-dt);
+  c.y=z.h<vh?(z.h-vh)/2:clamp(c.y,0,z.h-vh);
+  if(state.shake>0) state.shake=Math.max(0,state.shake-dt);
   if(state.flash>0) state.flash=Math.max(0,state.flash-dt);
 }
-function snapCamera(){ const p=state.player; state.camera.x=p.x-W/(2*CAMERA_ZOOM); state.camera.y=p.y-H/(2*CAMERA_ZOOM)-16; updateCamera(0); }
+function snapCamera(){ const p=state.player; state.camera.x=p.x-W/(2*CAMERA_ZOOM); state.camera.y=p.y-(H*CAMERA_ANCHOR_Y)/(CAMERA_ZOOM*CAMERA_PITCH); updateCamera(0); }
 function findInteract(){
   const p=state.player, z=state.zone; let best=null, bd=1e9;
   const test=(kind,obj,x,y,r=72)=>{ const d=dist(x,y,p.x,p.y); if(d<r&&d<bd){ bd=d; best={kind,obj}; } };
@@ -6676,16 +6760,13 @@ function mouseWorldPoint(){
   const rect=canvas&&canvas.getBoundingClientRect?canvas.getBoundingClientRect():{left:0,top:0,width:W,height:H};
   const sx=(state.mouse.x-rect.left)*(W/(rect.width||W));
   const sy=(state.mouse.y-rect.top)*(H/(rect.height||H));
-  // Inverse of render(): translate to screen centre, scale, then subtract camera.
-  // Camera offset is inside the scaled transform and therefore must be divided by zoom.
-  const z=Math.max(0.01,CAMERA_ZOOM);
-  return {
-    x:W/2+(sx-W/2+state.camera.x)/z,
-    y:H/2+(sy-H/2+state.camera.y)/z
-  };
+  // Inverse of the projected world transform. Simulation coordinates remain unprojected.
+  const z=Math.max(0.01,CAMERA_ZOOM),pitch=Math.max(0.01,CAMERA_PITCH);
+  return {x:state.camera.x+sx/z,y:state.camera.y+sy/(z*pitch)};
 }
 function update(dt){
   const p=state.player;
+  balanceTestRecord('simSeconds',dt);
   state.time+=dt; p.playTime+=dt;
   const pointer=mouseWorldPoint(); state.mouse.wx=pointer.x; state.mouse.wy=pointer.y;
   ensurePet();
@@ -6751,7 +6832,7 @@ function drawGroundBlendEdges(z,c,r,t){
 
 function drawGroundWorld(z,cx,cy){
   const tt=z.tex||TILE_TEX(), cols=z.cols||WCOLS, rows=z.rows||WROWS, swamp=z.id==='swamp', volcanic=z.id==='ash';
-  const c0=Math.max(0,Math.floor(cx/TS)), c1=Math.min(cols-1,Math.floor((cx+W)/TS)), r0=Math.max(0,Math.floor(cy/TS)), r1=Math.min(rows-1,Math.floor((cy+H)/TS));
+  const c0=Math.max(0,Math.floor((cx-TS)/TS)), c1=Math.min(cols-1,Math.floor((cx+W/CAMERA_ZOOM+TS)/TS)), r0=Math.max(0,Math.floor((cy-TS)/TS)), r1=Math.min(rows-1,Math.floor((cy+H/(CAMERA_ZOOM*CAMERA_PITCH)+TS)/TS));
   for(let r=r0;r<=r1;r++) for(let c=c0;c<=c1;c++){
     const t=z.tiles[r*cols+c], set=tt[t];
     ctx.drawImage(set[(c*7+r*13)%set.length],c*TS,r*TS,TS+1,TS+1);
@@ -7612,16 +7693,15 @@ function drawLighting(){
   L.fillStyle=`rgba(${z.kind==='world'?'8,10,35':z.theme.amb},${amb})`; L.fillRect(0,0,W,H);
   L.globalCompositeOperation='destination-out';
   const light=(x,y,r,i=1)=>{
-    const sx=W/2+(x-cx-W/(2*CAMERA_ZOOM))*CAMERA_ZOOM;
-    const sy=H/2+(y-cy-H/(2*CAMERA_ZOOM))*CAMERA_ZOOM;
-    const sr=r*CAMERA_ZOOM;
-    if(sx<-sr||sy<-sr||sx>W+sr||sy>H+sr) return;
-    L.globalAlpha=i; L.drawImage(lightSprite,sx-sr,sy-sr,sr*2,sr*2);
+    const sx=(x-cx)*CAMERA_ZOOM,sy=(y-cy)*CAMERA_ZOOM*CAMERA_PITCH;
+    const rx=r*CAMERA_ZOOM,ry=r*CAMERA_ZOOM*CAMERA_PITCH;
+    if(sx<-rx||sy<-ry||sx>W+rx||sy>H+ry) return;
+    L.globalAlpha=i; L.drawImage(lightSprite,sx-rx,sy-ry,rx*2,ry*2);
   };
   let coloredCount=0;const maxColored=20;
   const colorLight=(x,y,r,color,alpha,kind='magic')=>{
     if(!stage22||coloredCount>=maxColored||!L.createRadialGradient)return;
-    const sx=W/2+(x-cx-W/(2*CAMERA_ZOOM))*CAMERA_ZOOM,sy=H/2+(y-cy-H/(2*CAMERA_ZOOM))*CAMERA_ZOOM,sr=r*CAMERA_ZOOM;
+    const sx=(x-cx)*CAMERA_ZOOM,sy=(y-cy)*CAMERA_ZOOM*CAMERA_PITCH,sr=r*CAMERA_ZOOM;
     if(sx<-sr||sy<-sr||sx>W+sr||sy>H+sr)return;
     const rgb=Array.isArray(color)?color:lightColorRGB(color,[255,164,92]),g=L.createRadialGradient(sx,sy,0,sx,sy,sr);
     g.addColorStop(0,`rgba(${rgb[0]},${rgb[1]},${rgb[2]},${alpha})`);
@@ -7840,9 +7920,11 @@ function render(){
   ctx.save();
   if(state.shake>0&&settings.shake){ const s=state.shake*30,step=usePixel?pixelScaleValue()/(DPR*Math.max(0.01,CAMERA_ZOOM)):1; ctx.translate(Math.round(rand(-s,s)/step)*step,Math.round(rand(-s,s)/step)*step); }
   const cx=usePixel?pixelSnapCamera(state.camera.x):Math.round(state.camera.x), cy=usePixel?pixelSnapCamera(state.camera.y):Math.round(state.camera.y);
-  ctx.translate(W/2,H/2); ctx.scale(CAMERA_ZOOM,CAMERA_ZOOM); ctx.translate(-W/2,-H/2);
+  ctx.translate(W/2,H*CAMERA_ANCHOR_Y);
+  ctx.scale(CAMERA_ZOOM,CAMERA_ZOOM*CAMERA_PITCH);
+  ctx.translate(-W/(2*CAMERA_ZOOM),-H*CAMERA_ANCHOR_Y/(CAMERA_ZOOM*CAMERA_PITCH));
   ctx.translate(-cx,-cy);
-  const view={x0:cx-220,y0:cy-180,x1:cx+W/CAMERA_ZOOM+220,y1:cy+H/CAMERA_ZOOM+320};
+  const view={x0:cx-220,y0:cy-220,x1:cx+W/CAMERA_ZOOM+220,y1:cy+H/(CAMERA_ZOOM*CAMERA_PITCH)+320};
   const vis=(x,y)=>x>view.x0&&x<view.x1&&y>view.y0&&y<view.y1;
   if(z.kind==='world') drawGroundWorld(z,cx,cy); else drawGroundDungeon(z,cx,cy);
   drawGroundLightPools(cx,cy);
@@ -10465,5 +10547,58 @@ window.ELDORIA_ROADSIDE_STORIES_PREVIEW={
  stats:{biome:'main',candidates:0,restStopsDrawn:0,campfires:0,shelters:0,supplyStops:0}
 };
 </script>
+
+<script id="eldoria-stage29-balance-harness">
+(function(){
+ const enabled=new URLSearchParams(location.search).get('balance')==='1';
+ const empty=()=>({simSeconds:0,worldSeconds:0,kills:0,deaths:0,damageDealt:0,damageTaken:0,xpGained:0,goldGained:0,enemySpawns:0,spawnByRegion:{},spawnByType:{},spawnByLevel:{},killsByType:{}});
+ const metrics=empty();
+ const api={enabled,metrics,startedAt:performance.now(),
+  reset(){Object.assign(metrics,empty());this.startedAt=performance.now();return this.report();},
+  report(){
+   const p=typeof state!=='undefined'?state.player:null,z=typeof state!=='undefined'?state.zone:null;
+   const round=n=>Math.round((Number(n)||0)*10)/10;
+   return {version:1,gameVersion:'1.5.4',capturedAt:new Date().toISOString(),sessionSeconds:round(metrics.simSeconds),
+    limits:window.ELDORIA_STAGE29?window.ELDORIA_STAGE29.limits:null,
+    current:{region:z&&z.id||null,playerLevel:p&&p.level||null,playerClass:p&&p.class||null,alive:!!(p&&p.alive),activeEnemies:z&&Array.isArray(z.enemies)?z.enemies.filter(e=>!e.dead).length:0},
+    metrics:Object.assign({},metrics,{killsPerMinute:metrics.simSeconds?round(metrics.kills/(metrics.simSeconds/60)):0,damagePerSecond:metrics.simSeconds?round(metrics.damageDealt/metrics.simSeconds):0,xpPerMinute:metrics.simSeconds?round(metrics.xpGained/(metrics.simSeconds/60)):0,goldPerMinute:metrics.simSeconds?round(metrics.goldGained/(metrics.simSeconds/60)):0})};
+  }};
+ window.ELDORIA_BALANCE_TEST=api;
+ window.ELDORIA_STAGE29={
+  limits:Object.assign({},WORLD_EXPLORATION_LIMITS),
+  world:{cols:WCOLS,rows:WROWS,tileSize:TS,width:WCOLS*TS,height:WROWS*TS},
+  camera:{zoom:CAMERA_ZOOM,pitch:CAMERA_PITCH,anchorY:CAMERA_ANCHOR_Y},
+  generateExplorationSites:z=>generateExplorationSites(z),
+  revealExplorationSites:(z,p)=>maybeRevealExplorationSites(z,p),
+  project:(x,y)=>({x:(x-state.camera.x)*CAMERA_ZOOM,y:(y-state.camera.y)*CAMERA_ZOOM*CAMERA_PITCH})
+ };
+ if(!enabled)return;
+ const root=document.createElement('aside');root.id='eldoria-balance-panel';
+ root.innerHTML='<header><b>Баланс · тестовый сбор</b><span>?</span></header><div class="balance-grid"><span>Время</span><strong data-v="time">0:00</strong><span>Регион / уровень</span><strong data-v="region">—</strong><span>Убийства / смерти</span><strong data-v="kills">0 / 0</strong><span>Урон нанесён / получен</span><strong data-v="damage">0 / 0</strong><span>Опыт / золото</span><strong data-v="rewards">0 / 0</strong><span>Враги созданы</span><strong data-v="spawns">0</strong></div><p>Сбор только телеметрии. Боевые параметры не меняются.</p><footer><button type="button" data-act="copy">Скопировать JSON</button><button type="button" data-act="reset">Сбросить замер</button></footer><small aria-live="polite"></small>';
+ const style=document.createElement('style');style.textContent='#eldoria-balance-panel{position:fixed;z-index:20;right:12px;top:76px;width:min(290px,calc(100vw - 24px));padding:10px 11px;background:rgba(12,18,29,.94);border:1px solid rgba(232,196,119,.7);border-radius:9px;color:#e8edf5;box-shadow:0 6px 22px #0008;font:12px/1.4 Segoe UI,Tahoma,sans-serif;user-select:text}#eldoria-balance-panel header,#eldoria-balance-panel footer{display:flex;justify-content:space-between;align-items:center;gap:6px}#eldoria-balance-panel header{color:#f1d38b;margin-bottom:8px}#eldoria-balance-panel header span{font-size:10px;color:#9fb0c2}#eldoria-balance-panel .balance-grid{display:grid;grid-template-columns:1fr auto;gap:4px 10px}#eldoria-balance-panel strong{font-variant-numeric:tabular-nums;color:#fff;text-align:right}#eldoria-balance-panel p{font-size:10px;color:#aab8c7;margin:8px 0}#eldoria-balance-panel footer{justify-content:flex-start;flex-wrap:wrap}#eldoria-balance-panel button{border:1px solid #806b45;background:#293b50;color:#fff;border-radius:5px;padding:5px 7px;font:inherit;cursor:pointer}#eldoria-balance-panel small{display:block;color:#9fe0ad;min-height:14px;margin-top:5px}';
+ document.head.appendChild(style);document.body.appendChild(root);
+ const val=k=>root.querySelector('[data-v="'+k+'"]'),round=n=>Math.round((Number(n)||0)).toLocaleString('ru-RU');
+ function render(){
+  const p=typeof state!=='undefined'?state.player:null;
+  root.style.display=typeof state!=='undefined'&&state.screen==='game'?'block':'none';
+  const sec=Math.floor(metrics.simSeconds);
+  val('time').textContent=Math.floor(sec/60)+':'+String(sec%60).padStart(2,'0');
+  val('region').textContent=(typeof state!=='undefined'&&state.zone?state.zone.id:'—')+' / '+(p?p.level:'—');
+  val('kills').textContent=round(metrics.kills)+' / '+round(metrics.deaths);
+  val('damage').textContent=round(metrics.damageDealt)+' / '+round(metrics.damageTaken);
+  val('rewards').textContent=round(metrics.xpGained)+' / '+round(metrics.goldGained);
+  val('spawns').textContent=round(metrics.enemySpawns);
+ }
+ async function copy(){
+  const data=JSON.stringify(api.report(),null,2);
+  try{if(navigator.clipboard&&window.isSecureContext){await navigator.clipboard.writeText(data);root.querySelector('small').textContent='Отчёт скопирован.';return;}}catch(_){}
+  const area=document.createElement('textarea');area.value=data;area.style.position='fixed';area.style.opacity='0';document.body.appendChild(area);area.select();
+  const ok=document.execCommand('copy');area.remove();root.querySelector('small').textContent=ok?'Отчёт скопирован.':'Не удалось скопировать отчёт.';
+ }
+ root.addEventListener('click',e=>{const b=e.target.closest('button'),a=b&&b.dataset.act;if(a==='reset'){api.reset();render();root.querySelector('small').textContent='Замер сброшен.';}if(a==='copy')copy();});
+ setInterval(render,500);render();
+})();
+</script>
+
 </body>
 </html>
