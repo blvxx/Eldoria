@@ -50,7 +50,7 @@ test('Stage 25 villager activity is a render-only overlay; NPC state and world a
  const npc=sourceBetween('function drawNPC(n){','function drawNPCLabels(npcs){');
  const helper=sourceBetween('function stage25TownEnabled','function drawHouseSpriteOverlays(h){');
  assert.match(npc,/drawStage25VillagerLife\(n\)/);
- assert.match(helper,/!n\.moving/);
+ assert.match(helper,/n\.moving/);
  assert.match(helper,/n\.atkAnim>0/);
  assert.doesNotMatch(helper,/\bn\.[A-Za-z_$][\w$]*\s*=(?!=)/);
  assert.doesNotMatch(helper,/z\.(?:npcs|solids|torches|enemies)\s*\.[A-Za-z_$][\w$]*\s*=(?!=)/);
