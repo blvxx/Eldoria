@@ -163,5 +163,8 @@
 ## Stage 24 — settlement detail preview
 - Static tests cover the opt-in flag, deterministic biome-specific plaza/path patterns, village-only facade accents, reuse of existing torch instances, market decoration and no gameplay/save mutation.
 - Chromium smoke coverage checks default-off behavior and enabled preview rendering in all three settlements: main, swamp and Ash. Per-frame preview counters verify paving, existing house facades, street lamps and market stall accents.
-- Final push/PR CI results and screenshot artifact will be appended after the Stage 24 workflow completes.
+- Final push CI run #194, PR CI run #195 and post-merge `main` CI run #196 all completed successfully. Static suite: 61/61; `npm run index` generated 833 symbols; `git diff --exit-code -- CODE_INDEX.md` passed.
+- Chromium confirmed all three settlements: main — 120 plaza cells, 20 path cells, 4 facade details, 8 street lamps, 1 market; swamp — 120 / 20 / 3 / 6 / 1; Ash — 120 / 20 / 3 / 6 / 1.
+- Real browser save → backup → reload → continue round-trip (schema v4) passed in the post-merge run.
+- [Push CI screenshots](https://github.com/blvxx/Eldoria/actions/runs/48903800984/artifacts/16583529903) · [PR CI screenshots](https://github.com/blvxx/Eldoria/actions/runs/48904208418/artifacts/16585770906) · [post-merge `main` screenshots](https://github.com/blvxx/Eldoria/actions/runs/48904589804/artifacts/16585611468).
 - Owner-side visual review remains pending; keep the preview opt-in until paving contrast, object overlap and frame cost are reviewed in a normal browser.
