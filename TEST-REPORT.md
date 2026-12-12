@@ -168,3 +168,12 @@
 - Real browser save → backup → reload → continue round-trip (schema v4) passed in the post-merge run.
 - [Push CI screenshots](https://github.com/blvxx/Eldoria/actions/runs/48903800984/artifacts/16583529903) · [PR CI screenshots](https://github.com/blvxx/Eldoria/actions/runs/48904208418/artifacts/16585770906) · [post-merge `main` screenshots](https://github.com/blvxx/Eldoria/actions/runs/48904589804/artifacts/16585611468).
 - Owner-side visual review remains pending; keep the preview opt-in until paving contrast, object overlap and frame cost are reviewed in a normal browser.
+
+
+## Stage 25 — town-life preview (CI passed)
+- Added deterministic, opt-in Canvas animations for existing chimneys, signs, market awnings, idle residents and small ambient events in the three settlements.
+- All 66 Node tests pass; `npm run index` and `git diff --exit-code -- CODE_INDEX.md` pass.
+- Chromium smoke tests pass in all three settlements. Per-frame fixture counters: Вереск — smoke 9, idle actions 7, awnings 1, signs 4, particles 3; Тихая Заводь — 6, 4, 1, 3, 3; Пепельный дозор — 6, 3, 1, 3, 3. NPC JSON and world collection counts remain unchanged in every settlement.
+- The browser save → backup → reload → continue round-trip also passes (save schema v4).
+- Screenshots are stored in the `eldoria-browser-smoke` GitHub Actions artifact. CI passed for both push and pull-request runs.
+- Owner-side visual review remains pending; preview stays opt-in.

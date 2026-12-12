@@ -644,6 +644,50 @@ const {chromium}=require('playwright');
    if(settlementErrors.length)throw new Error(settlementErrors.join('\\n'));
    await settlementPage.close();
 
+   // Stage 25 — verify ambient city life without mutating NPC/world gameplay state.
+   const townLifePage=await browser.newPage(),townLifeErrors=[];
+   townLifePage.on('pageerror',e=>townLifeErrors.push(e.message));
+   townLifePage.on('console',m=>{if(m.type()==='error')townLifeErrors.push(m.text())});
+   const townLifeResponse=await townLifePage.goto('http://127.0.0.1:4173/?townLifePreview=1',{waitUntil:'domcontentloaded'});
+   if(!townLifeResponse||!townLifeResponse.ok())throw new Error('Stage 25 town-life preview URL failed to load');
+   const townLifeFlag=await townLifePage.evaluate(()=>!!(window.ELDORIA_TOWN_LIFE_PREVIEW&&window.ELDORIA_TOWN_LIFE_PREVIEW.enabled));
+   if(!townLifeFlag)throw new Error('Stage 25 opt-in town-life flag was not enabled');
+   await townLifePage.locator('#playerName').fill('Stage25 QA');
+   await townLifePage.locator('#startBtn').click();
+   await townLifePage.locator('#game').waitFor({state:'visible',timeout:5000});
+   await townLifePage.waitForTimeout(500);
+   if(await townLifePage.locator('#modal').evaluate(el=>el.classList.contains('open')))await townLifePage.keyboard.press('Escape');
+   for(const biome of ['main','swamp','ash']){
+    await townLifePage.evaluate(id=>{
+     const destination=id==='main'?{x:780,y:1220}:{x:1856,y:576};
+     switchMap(id,destination.x,destination.y);
+     const z=state.zone;state.player.x=z.village.cx+36;state.player.y=z.village.cy+28;
+     state.player.vx=0;state.player.vy=0;snapCamera();
+    },biome);
+    await townLifePage.waitForTimeout(550);
+    const result=await townLifePage.evaluate(()=>{
+     const stats={...window.ELDORIA_TOWN_LIFE_PREVIEW.stats},z=state.zone;
+     const n=z.npcs.find(n=>stage25InsideVillage(n.x,n.y,z));
+     if(!n)return {stats,npcUnchanged:false,collectionCounts:[]};
+     const before=JSON.stringify(n),counts=[z.npcs.length,z.solids.length,z.torches.length,z.enemies.length];
+     drawStage25VillagerLife(n);
+     const after=JSON.stringify(n),afterCounts=[z.npcs.length,z.solids.length,z.torches.length,z.enemies.length];
+     return {stats,npcUnchanged:before===after,collectionCounts:counts,afterCounts};
+    });
+    const stats=result.stats;
+    if(stats.biome!==biome)throw new Error('Stage 25 '+biome+' town-life palette mismatch: '+JSON.stringify(stats));
+    if(stats.smokePuffs<1)throw new Error('Stage 25 '+biome+' did not animate existing chimney smoke: '+JSON.stringify(stats));
+    if(stats.villagerActions<1)throw new Error('Stage 25 '+biome+' did not render resident daily-life animation: '+JSON.stringify(stats));
+    if(stats.awnings<1)throw new Error('Stage 25 '+biome+' did not animate existing market awning: '+JSON.stringify(stats));
+    if(stats.swingingSigns<1)throw new Error('Stage 25 '+biome+' did not animate house signage: '+JSON.stringify(stats));
+    if(stats.eventParticles<1)throw new Error('Stage 25 '+biome+' did not render decorative town events: '+JSON.stringify(stats));
+    if(!result.npcUnchanged||result.collectionCounts.join(':')!==result.afterCounts.join(':'))throw new Error('Stage 25 '+biome+' visual activity modified NPC/world gameplay state');
+    await townLifePage.screenshot({path:'artifacts/town-life-'+biome+'.png',fullPage:true});
+    console.log('Stage 25 town-life pass:',JSON.stringify({biome,stats,npcUnchanged:result.npcUnchanged}));
+   }
+   if(townLifeErrors.length)throw new Error(townLifeErrors.join('\\n'));
+   await townLifePage.close();
+
   await page.screenshot({path:'artifacts/eldoria-smoke.png',fullPage:true}).catch(()=>{});
   console.log('PASS: game loads; creator, Dev Console, safe report and opt-in tree texture preview work');
  }finally{await browser.close()}

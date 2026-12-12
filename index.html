@@ -2846,6 +2846,104 @@ function drawStage24StallDetails(s){
   for(let i=0;i<3;i++){const px=x+17+i*(w-34)/2;fillRR(px-5,y-12,10,7,2,colors[i%2]);fillC(px,y-18,3,['#b75f43','#d2aa57','#7d9a56'][i]);}
   ctx.restore();preview.stats.stallDetails++;
 }
+function stage25TownEnabled(z=state.zone){
+ const preview=window.ELDORIA_TOWN_LIFE_PREVIEW;
+ return !!(preview&&preview.enabled&&z&&z.kind==='world'&&z.village);
+}
+function stage25InsideVillage(x,y,z=state.zone){
+ const v=z&&z.village;
+ return !!(v&&x>=v.x-48&&x<=v.x+v.w+48&&y>=v.y-72&&y<=v.y+v.h+72);
+}
+function stage25TownSeed(value){
+ let hash=2166136261;
+ for(const ch of String(value??'')){hash^=ch.charCodeAt(0);hash=Math.imul(hash,16777619);}
+ return hash>>>0;
+}
+function stage25ResetStats(z=state.zone){
+ const preview=window.ELDORIA_TOWN_LIFE_PREVIEW;if(!stage25TownEnabled(z))return;
+ const stats=preview.stats;
+ stats.biome=z.id;stats.smokePuffs=0;stats.villagerActions=0;stats.awnings=0;
+ stats.swingingSigns=0;stats.eventParticles=0;stats.birds=0;
+}
+function drawStage25ChimneySmoke(h){
+ if(!stage25TownEnabled()||!h||!h.chimney)return;
+ const z=state.zone,roofH=h.roofH||74,x=h.x+h.w*.68+7,y=h.y-roofH*.62-17;
+ if(!stage25InsideVillage(x,y-18,z))return;
+ const preview=window.ELDORIA_TOWN_LIFE_PREVIEW,seed=stage25TownSeed(z.id+':'+Math.round(h.x/TS)+':'+Math.round(h.y/TS));
+ const color=z.id==='ash'?'#c2a99a':z.id==='swamp'?'#bdc4b4':'#d6d1c9';
+ ctx.save();
+ for(let i=0;i<3;i++){
+  const phase=(state.time*.27+i*.34+(seed%97)/97)%1;
+  const drift=Math.sin(state.time*.8+i*2.1+seed*.001)*3+phase*6,radius=2+phase*4.5;
+  ctx.globalAlpha=(1-phase)*.24;ctx.fillStyle=color;
+  P();ctx.ellipse(x+drift,y-phase*36-i*2,radius,radius*.72,0,0,TAU);ctx.fill();
+  preview.stats.smokePuffs++;
+ }
+ ctx.restore();
+}
+function drawStage25StallAwning(s){
+ if(!stage25TownEnabled()||!s||!stage25InsideVillage(s.x+s.w/2,s.y))return;
+ const preview=window.ELDORIA_TOWN_LIFE_PREVIEW,z=state.zone,seed=stage25TownSeed(z.id+':market');
+ const trim=z.id==='swamp'?'rgba(207,220,157,.5)':z.id==='ash'?'rgba(255,174,125,.52)':'rgba(255,224,160,.52)';
+ ctx.save();ctx.lineCap='round';ctx.lineWidth=1.1;
+ for(let i=0;i<6;i++){
+  const x0=s.x-6+i*(s.w+12)/6,x1=s.x-6+(i+1)*(s.w+12)/6;
+  const sway=Math.sin(state.time*2.1+i*.82+seed*.001)*1.8,mid=(x0+x1)/2;
+  ctx.globalAlpha=.5;ctx.strokeStyle=trim;P();ctx.moveTo(x0,s.y-47);ctx.quadraticCurveTo(mid,s.y-41+sway,x1,s.y-47);ctx.stroke();
+  ctx.globalAlpha=.18;ctx.strokeStyle='#fff4d8';P();ctx.moveTo(mid,s.y-60);ctx.quadraticCurveTo(mid+sway,s.y-53,mid,s.y-47+sway*.5);ctx.stroke();
+ }
+ ctx.restore();preview.stats.awnings++;
+}
+function drawStage25VillagerLife(n){
+ if(!stage25TownEnabled()||!n||n.moving||n.atkAnim>0||!stage25InsideVillage(n.x,n.y))return;
+ const preview=window.ELDORIA_TOWN_LIFE_PREVIEW,scale=n.scale||1;
+ const seed=stage25TownSeed(n.id||n.name||Math.round(n.x/TS)+':'+Math.round(n.y/TS));
+ const action=seed%3,phase=state.time*2.1+(seed%97)*.071,side=(seed&1)?1:-1;
+ ctx.save();ctx.translate(n.x,n.y);ctx.globalAlpha=.7;ctx.lineCap='round';
+ if(action===0){
+  const sweep=Math.sin(phase*1.35)*3*scale,bx=side*10*scale;
+  ctx.strokeStyle='#9a7954';ctx.lineWidth=1.5*scale;P();ctx.moveTo(bx,-7*scale);ctx.lineTo(bx+side*(8+sweep)*scale,3*scale);ctx.stroke();
+  ctx.strokeStyle='#d2b37c';ctx.lineWidth=1.1*scale;P();
+  ctx.moveTo(bx+side*(7+sweep)*scale,2*scale);ctx.lineTo(bx+side*(12+sweep)*scale,5*scale);
+  ctx.moveTo(bx+side*(7+sweep)*scale,2*scale);ctx.lineTo(bx+side*(8+sweep)*scale,7*scale);ctx.stroke();
+  ctx.globalAlpha=.3;fillC(bx+side*(14+sweep)*scale,5*scale,1.35*scale,'#c7b99b');
+ }else if(action===1){
+  const bob=Math.sin(phase)*1.35*scale,bx=side*12*scale,by=-7*scale+bob;
+  ctx.strokeStyle='#d8bd8a';ctx.lineWidth=1.1*scale;P();ctx.moveTo(bx-3*scale,by);ctx.quadraticCurveTo(bx,by-7*scale,bx+3*scale,by);ctx.stroke();
+  fillRR(bx-4*scale,by-1*scale,8*scale,7*scale,1.3*scale,'#916b45');
+  ctx.strokeStyle='#d8bd8a';ctx.lineWidth=.8*scale;P();
+  ctx.moveTo(bx-3*scale,by+2*scale);ctx.lineTo(bx+3*scale,by+2*scale);
+  ctx.moveTo(bx,by);ctx.lineTo(bx,by+5*scale);ctx.stroke();
+ }else{
+  const lift=Math.sin(phase)*2.1*scale,bx=side*13*scale,by=-22*scale-lift;
+  ctx.strokeStyle='#d8c49b';ctx.lineWidth=1.2*scale;P();ctx.moveTo(side*6*scale,-15*scale);ctx.quadraticCurveTo(bx,by,bx+side*2*scale,by+1*scale);ctx.stroke();
+  ctx.globalAlpha=.5;fillC(bx+side*4*scale,by-4*scale,1.35*scale,'#f0d99c');
+  if(Math.sin(phase)>-.35)fillC(bx+side*8*scale,by-7*scale,1.05*scale,'#f0d99c');
+ }
+ ctx.restore();preview.stats.villagerActions++;
+}
+function drawStage25TownEvents(){
+ if(!stage25TownEnabled())return;
+ const z=state.zone,v=z.village,preview=window.ELDORIA_TOWN_LIFE_PREVIEW,seed=stage25TownSeed(z.id||'town');
+ for(let i=0;i<3;i++){
+  const phase=state.time*.55+i*2.07+(seed%31)*.03;
+  const x=v.x+v.w*(.2+.6*(.5+.5*Math.sin(phase))),y=v.y+v.h*(.16+.2*(.5+.5*Math.cos(phase*.73)));
+  const color=z.id==='ash'?'#ed9a65':z.id==='swamp'?'#b8d78a':'#e5c27e';
+  ctx.save();ctx.translate(x,y);ctx.rotate(phase*.72);ctx.globalAlpha=.3+.2*(.5+.5*Math.sin(phase));
+  ctx.fillStyle=color;ctx.fillRect(-2,-1,4,2);ctx.strokeStyle='rgba(255,238,200,.7)';ctx.lineWidth=.7;
+  P();ctx.moveTo(-3,0);ctx.lineTo(3,0);ctx.stroke();ctx.restore();preview.stats.eventParticles++;
+ }
+ const cycle=(state.time+(seed%13))%24;
+ if(cycle<5.2){
+  const progress=cycle/5.2,x=v.x-28+progress*(v.w+56),y=v.y-36+Math.sin(progress*TAU)*5;
+  ctx.save();ctx.strokeStyle='rgba(23,34,43,.76)';ctx.lineWidth=1.5;ctx.lineCap='round';
+  for(let i=0;i<2;i++){
+   const bx=x+i*11,wing=Math.sin(state.time*13+i)*2.1;
+   P();ctx.moveTo(bx-4,y);ctx.quadraticCurveTo(bx-2,y-4-wing,bx,y);ctx.quadraticCurveTo(bx+2,y-4+wing,bx+4,y);ctx.stroke();
+  }
+  ctx.restore();preview.stats.birds++;
+ }
+}
 function drawHouseSpriteOverlays(h){
   const {x,y,w}=h, hh=h.h, rh=h.roofH||74, base=y+hh;
   if(h.chimney){
@@ -2856,9 +2954,12 @@ function drawHouseSpriteOverlays(h){
   }
   if(h.sign){
     const sx=x+w/2-17, sy=base-68;
+    const swing=stage25TownEnabled()&&stage25InsideVillage(sx+17,sy);
+    if(swing){const seed=stage25TownSeed(Math.round(x/TS)+':'+Math.round(y/TS));ctx.save();ctx.translate(sx+17,sy-7);ctx.rotate(Math.sin(state.time*1.65+seed*.001)*.055);ctx.translate(-sx-17,-sy+7);}
     ctx.strokeStyle=C('#4e342e'); ctx.lineWidth=3; P(); ctx.moveTo(sx+17,sy-7); ctx.lineTo(sx+17,sy+2); ctx.stroke();
     fillDepthRect(sx,sy,34,22,'#8d6e63',3); ctx.strokeStyle=C('#4e342e'); ctx.lineWidth=1.4; rrp(ctx,sx,sy,34,22,3); ctx.stroke();
     ctx.font='14px serif'; ctx.textAlign='center'; ctx.textBaseline='middle'; ctx.fillStyle='#fff'; ctx.fillText(h.sign,sx+17,sy+11);
+    if(swing){ctx.restore();window.ELDORIA_TOWN_LIFE_PREVIEW.stats.swingingSigns++;}
   }
   if(h.forge){
     const fx=x+w+22, fy=base-7;
@@ -2867,6 +2968,7 @@ function drawHouseSpriteOverlays(h){
     fillDepthRect(fx-17,fy+4,34,8,'#424949',2); fillDepthRect(fx-7,fy+12,14,8,'#343a3b',2);
   }
   drawStage24HouseDetails(h);
+  drawStage25ChimneySmoke(h);
 }
 function drawHouseSprite(h){
   const image=eldoriaWorldSpriteAssets.houses;
@@ -2965,9 +3067,12 @@ function drawHouse(h){
   // Табличка на кронштейне, отдельная от фасада.
   if(h.sign){
     const sx=x+w/2-17, sy=base-68;
+    const swing=stage25TownEnabled()&&stage25InsideVillage(sx+17,sy);
+    if(swing){const seed=stage25TownSeed(Math.round(x/TS)+':'+Math.round(y/TS));ctx.save();ctx.translate(sx+17,sy-7);ctx.rotate(Math.sin(state.time*1.65+seed*.001)*.055);ctx.translate(-sx-17,-sy+7);}
     ctx.strokeStyle=C('#4e342e'); ctx.lineWidth=3; P(); ctx.moveTo(sx+17,sy-7); ctx.lineTo(sx+17,sy+2); ctx.stroke();
     fillDepthRect(sx,sy,34,22,'#8d6e63',3); ctx.strokeStyle=C('#4e342e'); ctx.lineWidth=1.4; rrp(ctx,sx,sy,34,22,3); ctx.stroke();
     ctx.font='14px serif'; ctx.textAlign='center'; ctx.textBaseline='middle'; ctx.fillStyle='#fff'; ctx.fillText(h.sign,sx+17,sy+11);
+    if(swing){ctx.restore();window.ELDORIA_TOWN_LIFE_PREVIEW.stats.swingingSigns++;}
   }
   if(h.forge){
     const fx=x+w+22, fy=base-7;
@@ -2976,6 +3081,7 @@ function drawHouse(h){
     fillDepthRect(fx-17,fy+4,34,8,'#424949',2); fillDepthRect(fx-7,fy+12,14,8,'#343a3b',2);
   }
   drawStage24HouseDetails(h);
+  drawStage25ChimneySmoke(h);
 }
 function drawTower(t){
   if(drawTowerSprite(t)) return;
@@ -2999,6 +3105,7 @@ function drawStall(s){
   for(let i=0;i<5;i++) fillC(x+12+i*(w-24)/4,y-18,5,goods[i]);
   for(let i=0;i<6;i++){ const x0=x-6+i*(w+12)/6, x1=x-6+(i+1)*(w+12)/6, col=i%2?'#ecf0f1':'#c0392b'; fillDepthPoly([[x0,y-62],[x1,y-62],[x1,y-46],[x0,y-46]],col); ctx.strokeStyle='rgba(0,0,0,0.15)'; ctx.lineWidth=0.7; P(); ctx.moveTo(x0,y-46); ctx.quadraticCurveTo((x0+x1)/2,y-40,x1,y-46); ctx.stroke(); }
   drawStage24StallDetails(s);
+  drawStage25StallAwning(s);
 }
 function drawWell(o){
   shadow(o.x,o.y+4,30,10);
@@ -6806,6 +6913,7 @@ function drawNPC(n){
   let wAng=null; if(n.atkAnim>0) wAng=n.face>0?0.3:Math.PI-0.3;
   const look=Object.assign({},n.look,{scale:n.scale||1,face:n.face,walk:n.walk,moving:n.moving,idle:n.idle*2,wAng});
   drawHumanoid(n.x,n.y,look); drawStage4HumanoidFinish(n.x,n.y,look);
+  drawStage25VillagerLife(n);
 }
 function drawNPCLabels(npcs){
   // Подписи рисуются отдельным верхним слоем: кроны, крыши и декорации их не закрывают.
@@ -7498,6 +7606,7 @@ function pixelSnapCamera(v){ const step=pixelScaleValue()/(Math.max(1,DPR)*Math.
 function render(){
   const renderStarted=renderStatsOn?performance.now():0, drawImageStart=renderDrawImageCount;
   const z=state.zone, p=state.player; if(!z||!p) return;
+  stage25ResetStats(z);
   renderMainCtx=mainCtx||ctx;
   // Classic: исходная полноразмерная отрисовка без уменьшенного промежуточного буфера.
   const usePixel=false;
@@ -7552,6 +7661,7 @@ function render(){
     }
   }
   if(z.kind==='world') drawNPCLabels(z.npcs.filter(n=>vis(n.x,n.y)));
+  drawStage25TownEvents();
   drawBobber();
   drawProjectiles(); drawFX(); drawParticles(); drawTexts();
   ctx.restore();
@@ -10097,6 +10207,10 @@ window.ELDORIA_PARALLAX_PREVIEW={enabled:new URLSearchParams(location.search).ge
 <script id="eldoria-settlement-detail-preview-loader">
 // Stage 24 reuses existing settlement geometry and torches; no assets or game objects are added.
 window.ELDORIA_SETTLEMENT_DETAIL_PREVIEW={enabled:new URLSearchParams(location.search).get('settlementDetailPreview')==='1',stats:{biome:'main',groundCells:0,pathCells:0,houseDetails:0,streetLamps:0,stallDetails:0}};
+</script>
+<script id="eldoria-town-life-preview-loader">
+// Stage 25 is a code-only visual preview; no image assets or network requests are added.
+window.ELDORIA_TOWN_LIFE_PREVIEW={enabled:new URLSearchParams(location.search).get('townLifePreview')==='1',stats:{biome:'main',smokePuffs:0,villagerActions:0,awnings:0,swingingSigns:0,eventParticles:0,birds:0}};
 </script>
 </body>
 </html>
