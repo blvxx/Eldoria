@@ -179,8 +179,13 @@
 - Owner-side visual review remains pending; preview stays opt-in.
 
 
-## Stage 26 — world-life preview (validation pending)
-- Added deterministic, opt-in Canvas caravans on existing `TILE.PATH` cells, bird flocks around existing tree solids and screen-space weather details for clear, rain, fog and storm.
-- Static tests check the opt-in flag, use of existing road/tree data, absence of gameplay collection mutations and the render hook positions.
-- Chromium smoke coverage exercises all three biomes and all four weather modes while snapshotting NPCs, world collection sizes, tiles and player motion. Screenshots are saved as `world-life-main.png`, `world-life-swamp.png` and `world-life-ash.png`.
-- Workflow validation and owner-side visual review remain pending; preview stays opt-in.
+## Stage 26 — world-life preview (CI passed)
+- Tested source head: `87a1bd91efb3ab805e0886019f7ef4dbac596e84`.
+- GitHub Actions push run #48920494885: Static checks and Chromium browser smoke test passed — https://github.com/blvxx/Eldoria/actions/runs/48920494885.
+- GitHub Actions pull-request run #48920502137: both jobs passed — https://github.com/blvxx/Eldoria/actions/runs/48920502137.
+- Static suite: 71/71 passed; `npm run index` generated 851 symbols; `git diff --exit-code -- CODE_INDEX.md` passed.
+- Chromium verified all three open-world biomes. Each rendered one distant caravan and one bird flock (four birds) using existing road/tree data; world state, NPCs, tiles and player state remained unchanged.
+- All four weather variants were exercised: clear (15 motes), rain (16), fog (8) and storm (14). The screenshot artifact includes `world-life-main.png`, `world-life-swamp.png` and `world-life-ash.png`.
+- Real browser save → backup → reload → continue round-trip (schema v4) passed.
+- [Stage 26 Chromium screenshots and smoke-test artifact](https://github.com/blvxx/Eldoria/actions/runs/48920494885/artifacts/16593064379).
+- Owner-side visual review remains pending; preview stays opt-in via `?worldLifePreview=1`.
