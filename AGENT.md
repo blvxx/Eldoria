@@ -170,3 +170,13 @@
 - If the atlas is unavailable, the original `drawHumanoid` + `drawHeroAccents` path remains active.
 - **World_Textures is immutable:** never overwrite, edit, crop, resize, recompress, rename, move or delete existing files under `assets/textures/` unless the owner explicitly authorizes that exact change. Additional World_Textures archives are separate source libraries; new experiments must use new, non-conflicting paths.
 - Do not enable the player sprite preview by default until the owner reviews scale, alignment, facing, animation timing and the lack of equipment/race overlays.
+
+
+## Stage 28 — модульная внешность героя
+- Внешность хранится в player.appearance; поле входит в PERSIST и makeSaveSnapshot. Старые сохранения без appearance нормализуются в базовый образ человека без сброса остальных данных.
+- Косметические слои: armor, helmet, cape, shield, accessory; существующие race/skin/hair/weapon остаются частью той же схемы.
+- Слои только визуальные: характеристики, классовые ограничения, цена, редкость и эффекты предметов по-прежнему берутся из equipment и ITEMS.
+- resolveCharacterLayers() — единая точка композиции; creator preview и drawPlayer() используют общий appearanceLook().
+- Stage 27 fixed-outfit atlas используется только для базового человеческого Путника без переопределений; при нестандартной внешности применяется процедурный fallback.
+- Новые исходные изображения размещать отдельно под assets/sprites/character-layers/. Не заменять, не изменять и не переносить готовые ресурсы assets/textures/**.
+- Для будущих image-layer atlases сверять frame size, origin/ground anchor, направление, action, прозрачность, палитру и лицензию.

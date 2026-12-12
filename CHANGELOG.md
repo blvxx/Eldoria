@@ -1,3 +1,12 @@
+## Stage 28 — modular character appearance layers
+- Added a normalized appearance schema with independent cosmetic selections for armor, helmet, cape, shield and accessory, alongside existing race, hair, skin and weapon choices.
+- Added procedural race/body details, outfit styles, helmet variants, cape lengths, shield finishes and accessories.
+- Appearance is now included in PERSIST and save snapshots; older saves without the field receive safe defaults.
+- Creator preview and live renderer share the same layer resolver. Cosmetic selections do not alter equipment stats or balance.
+- The Stage 27 fixed-outfit atlas now falls back to the procedural renderer whenever a non-default appearance, race, class or visible equipment needs to be shown.
+- Added static and Chromium regression coverage for selecting the five modules and verifying creator-to-player-to-save round-trip.
+- No new source art was imported; the future image-layer contract is documented under assets/sprites/character-layers/. Existing assets/textures/** remain untouched.
+
 ## Stage 27 — Adventurer modular player sprite preview
 - Added one optimized lossless WebP atlas containing idle, run, attack1 and attack2 animations in four directions.
 - Added an opt-in player sprite adapter with animation-state and direction selection.
