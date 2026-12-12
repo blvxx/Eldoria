@@ -189,3 +189,14 @@
 - Real browser save → backup → reload → continue round-trip (schema v4) passed.
 - [Stage 26 Chromium screenshots and smoke-test artifact](https://github.com/blvxx/Eldoria/actions/runs/48920494885/artifacts/16593064379).
 - Owner-side visual review remains pending; preview stays opt-in via `?worldLifePreview=1`.
+
+
+## Stage 27 — night-life preview (CI passed)
+- Tested head: `4f581884f339a8ccfc1bddddd53e331a32f64d1a`.
+- GitHub Actions push run #48927190534 and pull-request run #48927194847 both passed static checks and Chromium browser smoke tests.
+- Static suite, code-index regeneration and `git diff --exit-code -- CODE_INDEX.md` passed.
+- Chromium confirmed night effects in all three biomes: main — 8 existing lamp glows, 4 tree anchors / 12 fireflies; swamp — 6 / 4 / 12; Ash — 6 / 4 / 12.
+- In daylight, all three biomes reported `nightFactor: 0`, no lamp glows and no fireflies. NPCs, world collections, tiles, weather and player state remained unchanged.
+- Browser save → backup → reload → continue round-trip (schema v4) passed.
+- [Stage 27 Chromium screenshots and smoke-test artifact](https://github.com/blvxx/Eldoria/actions/runs/48927194847/artifacts/16595004403).
+- Owner-side visual review remains pending; preview stays opt-in via `?nightLifePreview=1`.

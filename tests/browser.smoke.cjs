@@ -736,6 +736,47 @@ const {chromium}=require('playwright');
    if(worldLifeErrors.length)throw new Error(worldLifeErrors.join('\\n'));
    await worldLifePage.close();
 
+   // Stage 27 — existing torch halos and tree fireflies only at night.
+   const nightLifePage=await browser.newPage(),nightLifeErrors=[];
+   nightLifePage.on('pageerror',e=>nightLifeErrors.push(e.message));
+   nightLifePage.on('console',m=>{if(m.type()==='error')nightLifeErrors.push(m.text())});
+   const nightLifeResponse=await nightLifePage.goto('http://127.0.0.1:4173/?nightLifePreview=1',{waitUntil:'domcontentloaded'});
+   if(!nightLifeResponse||!nightLifeResponse.ok())throw new Error('Stage 27 night-life preview URL failed to load');
+   const nightLifeFlag=await nightLifePage.evaluate(()=>!!(window.ELDORIA_NIGHT_LIFE_PREVIEW&&window.ELDORIA_NIGHT_LIFE_PREVIEW.enabled));
+   if(!nightLifeFlag)throw new Error('Stage 27 opt-in night-life flag was not enabled');
+   await nightLifePage.locator('#playerName').fill('Stage27 QA');
+   await nightLifePage.locator('#startBtn').click();
+   await nightLifePage.locator('#game').waitFor({state:'visible',timeout:5000});
+   await nightLifePage.waitForTimeout(500);
+   if(await nightLifePage.locator('#modal').evaluate(el=>el.classList.contains('open')))await nightLifePage.keyboard.press('Escape');
+   for(const biome of ['main','swamp','ash']){
+    const result=await nightLifePage.evaluate(id=>{
+     const destination=id==='main'?{x:780,y:1220}:{x:1856,y:576};switchMap(id,destination.x,destination.y);
+     const z=state.zone,p=state.player,torches=(z.torches||[]).filter(o=>o&&Number.isFinite(o.x)&&Number.isFinite(o.y)),trees=(z.solids||[]).filter(o=>o&&o.draw==='tree');
+     if(!torches.length||!trees.length)throw new Error('Stage 27 '+id+' requires existing torch and tree fixtures');
+     const torch=torches[0];let tree=trees[0],best=Infinity;
+     for(const candidate of trees){const d=Math.hypot(candidate.x-torch.x,candidate.y-torch.y);if(d<best){best=d;tree=candidate;}}
+     const oldTime=state.timeOfDay,npcBefore=JSON.stringify(z.npcs);
+     const arraysBefore=[z.solids.length,z.torches.length,z.enemies.length,z.loot.length,z.chests.length,z.tiles.length];
+     const tilesBefore=JSON.stringify(z.tiles),weatherBefore=JSON.stringify(state.weather),playerBefore=[p.x,p.y,p.vx,p.vy];
+     const view={x0:0,y0:0,x1:z.w,y1:z.h},vis=()=>true;
+     state.timeOfDay=DAY_LEN/2;stage27ResetStats(z);drawStage27NightLife(z,view,vis);const nightStats={...window.ELDORIA_NIGHT_LIFE_PREVIEW.stats};
+     state.timeOfDay=0;stage27ResetStats(z);drawStage27NightLife(z,view,vis);const dayStats={...window.ELDORIA_NIGHT_LIFE_PREVIEW.stats};
+     const unchanged=npcBefore===JSON.stringify(z.npcs)&&arraysBefore.join(':')===[z.solids.length,z.torches.length,z.enemies.length,z.loot.length,z.chests.length,z.tiles.length].join(':')&&tilesBefore===JSON.stringify(z.tiles)&&weatherBefore===JSON.stringify(state.weather)&&playerBefore.join(':')===[p.x,p.y,p.vx,p.vy].join(':');
+     state.timeOfDay=oldTime;
+     return {nightStats,dayStats,unchanged,torchCount:torches.length,treeCount:trees.length};
+    },biome);
+    const night=result.nightStats,day=result.dayStats;
+    if(night.biome!==biome||night.nightFactor<.9)throw new Error('Stage 27 '+biome+' night cycle was not recognized: '+JSON.stringify(night));
+    if(night.lampGlows<1||night.treeAnchors<1||night.fireflies<1)throw new Error('Stage 27 '+biome+' did not illuminate existing lamps/trees: '+JSON.stringify(night));
+    if(day.nightFactor>.05||day.lampGlows!==0||day.fireflies!==0)throw new Error('Stage 27 '+biome+' night effects remained active in daylight: '+JSON.stringify(day));
+    if(!result.unchanged)throw new Error('Stage 27 '+biome+' night ambience modified gameplay state');
+    await nightLifePage.screenshot({path:'artifacts/night-life-'+biome+'.png',fullPage:true});
+    console.log('Stage 27 night-life pass:',JSON.stringify({biome,night,day,gameStateUnchanged:result.unchanged}));
+   }
+   if(nightLifeErrors.length)throw new Error(nightLifeErrors.join('\\n'));
+   await nightLifePage.close();
+
   await page.screenshot({path:'artifacts/eldoria-smoke.png',fullPage:true}).catch(()=>{});
   console.log('PASS: game loads; creator, Dev Console, safe report and opt-in tree texture preview work');
  }finally{await browser.close()}
