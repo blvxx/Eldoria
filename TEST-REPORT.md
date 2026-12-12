@@ -191,9 +191,12 @@
 - Owner-side visual review remains pending; preview stays opt-in via `?worldLifePreview=1`.
 
 
-## Stage 27 — night-life preview (validation pending)
-- Added deterministic, opt-in night ambience: bounded warm halos around existing torches and biome-colored fireflies around existing tree solids.
-- Night intensity reads the existing `state.timeOfDay` / `DAY_LEN` cycle; the effect is inactive during daylight.
-- Static regression tests cover the opt-in flag, existing-object sources, deterministic animation, draw bounds and render integration.
-- Chromium smoke coverage exercises main, swamp and Ash, checks night/day behavior and snapshots NPCs, world collections, tiles, weather and player motion.
-- CI validation and owner-side visual review are pending; preview remains opt-in via `?nightLifePreview=1`.
+## Stage 27 — night-life preview (CI passed)
+- Tested head: `4f581884f339a8ccfc1bddddd53e331a32f64d1a`.
+- GitHub Actions push run #48927190534 and pull-request run #48927194847 both passed static checks and Chromium browser smoke tests.
+- Static suite, code-index regeneration and `git diff --exit-code -- CODE_INDEX.md` passed.
+- Chromium confirmed night effects in all three biomes: main — 8 existing lamp glows, 4 tree anchors / 12 fireflies; swamp — 6 / 4 / 12; Ash — 6 / 4 / 12.
+- In daylight, all three biomes reported `nightFactor: 0`, no lamp glows and no fireflies. NPCs, world collections, tiles, weather and player state remained unchanged.
+- Browser save → backup → reload → continue round-trip (schema v4) passed.
+- [Stage 27 Chromium screenshots and smoke-test artifact](https://github.com/blvxx/Eldoria/actions/runs/48927194847/artifacts/16595004403).
+- Owner-side visual review remains pending; preview stays opt-in via `?nightLifePreview=1`.
